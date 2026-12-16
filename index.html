@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ذكّرني</title>
+<meta name="claude:search" content="تطبيق موبايل عربي لحفظ الأوراق الرسمية في ملفات، مثل البطاقة والسجل التجاري والبطاقة الضريبية والقضايا. يصوّر الورق كنسخة ضوئية، ويبحث فيه، ويرسله كملف PDF أو صور، ويذكّر بالمواعيد المهمة. شبيه بتطبيقات الماسح الضوئي وحافظات المستندات.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5d63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ذكّرني">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f6,#0d1416);--card:light-dark(#ffffff,#16201f);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5b6669,#93a2a3);
+--line:light-dark(#dfe5e5,#26302f);--pri:#0b5d63;--pri2:light-dark(#e3f0f0,#12393b);--acc:#d9822b;--red:light-dark(#b42318,#ff8a7a);--wa:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{background:var(--pri);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px;position:relative}
+.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700}
+.top p{margin:4px 0 0;opacity:.85;font-size:14px}
+.top .row{display:flex;align-items:center;gap:10px}
+.top .back{background:rgba(255,255,255,.15);border:0;color:#fff;width:44px;height:44px;border-radius:12px;font-size:22px;flex:none}
+.search{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;background:#fff;color:#5b6669;border:0;border-radius:14px;padding:0 14px;height:50px;font-size:16px;text-align:start}
+.search input{border:0;outline:0;background:transparent;color:#14161a;flex:1;height:100%;font-size:16px}
+main{padding:14px 14px calc(100px + env(safe-area-inset-bottom));max-width:760px;margin:auto}
+h2{font-size:18px;margin:18px 2px 10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;height:40px;white-space:nowrap}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.list{display:grid;gap:10px}
+.fc{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;width:100%;text-align:start}
+.th{width:64px;height:76px;border-radius:10px;background:var(--pri2);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--pri);font-weight:700;font-size:13px}
+.th img{width:100%;height:100%;object-fit:cover}
+.fc b{display:block;font-size:17px;line-height:1.3}
+.fc small{color:var(--mute);font-size:14px;display:block}
+.badge{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);margin-top:4px}
+.badge.warn{background:#fdecd9;color:#8a4b0c}.badge.bad{background:#fde3e0;color:#9b1c10}
+.rem{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--pri);border-radius:14px;padding:10px 12px}
+.rem.late{border-inline-start-color:var(--red)}.rem.soon{border-inline-start-color:var(--acc)}
+.rem .t{flex:1}.rem b{display:block}.rem small{color:var(--mute);font-size:14px}
+.rem .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;text-decoration:none;color:inherit}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
+.btn.d{color:var(--red)}
+.btn.s{min-height:40px;padding:0 12px;font-size:14px}
+.btn svg{width:20px;height:20px;flex:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.pg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;text-align:start}
+.pg img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--pri2)}
+.pg span{display:block;padding:6px 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+.meta div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.meta div:last-child{border:0}.meta span{color:var(--mute)}.meta b{font-weight:500;text-align:end;overflow-wrap:anywhere}
+.empty{text-align:center;color:var(--mute);padding:30px 16px;background:var(--card);border:1px dashed var(--line);border-radius:16px}
+.empty>svg{width:64px;height:64px;color:var(--pri);opacity:.8}
+.fab{position:fixed;inset-inline-start:16px;bottom:calc(84px + env(safe-area-inset-bottom));height:56px;padding:0 20px;border-radius:18px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;z-index:5}
+.fab svg{width:22px;height:22px}
+nav.bn{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav.bn a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;color:var(--mute);text-decoration:none;font-size:13px;position:relative}
+nav.bn a.on{color:var(--pri);font-weight:700}
+nav.bn svg{width:24px;height:24px}
+nav.bn i{position:absolute;top:4px;inset-inline-end:calc(50% - 22px);background:var(--red);color:#fff;font-style:normal;font-size:11px;border-radius:99px;padding:0 6px;line-height:17px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s}
+.sheet h3{margin:0 0 12px;font-size:20px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fd{from{opacity:0}}
+label.f{display:block;margin-bottom:12px;font-size:14px;color:var(--mute)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
+label.f textarea{height:84px;padding:10px 12px;resize:vertical}
+label.ck{display:flex;gap:10px;align-items:center;margin-bottom:12px;min-height:44px}
+label.ck input{width:22px;height:22px;accent-color:var(--pri)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sheet .acts{display:flex;gap:10px;margin-top:6px}.sheet .acts .btn{flex:1}
+.opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;border:1px solid var(--line);background:var(--bg);border-radius:14px;margin-bottom:10px;text-align:start}
+.opt svg{width:28px;height:28px;color:var(--pri);flex:none}.opt b{display:block}.opt small{color:var(--mute)}
+.toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#14161a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;max-width:90vw;text-align:center;animation:fd .2s;display:flex;gap:12px;align-items:center}
+.toast button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.ov{position:fixed;inset:0;background:#0b0f10;color:#fff;z-index:30;display:flex;flex-direction:column}
+.ov .bar{display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:#0b0f10}
+.ov .bar .grow{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov .ib{background:rgba(255,255,255,.12);border:0;color:#fff;min-width:44px;height:44px;border-radius:12px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ov .ib svg{width:22px;height:22px}
+.ov .bot{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;background:#0b0f10}
+.ov .bot .btn{border-color:#333;background:#1c2426;color:#fff}.ov .bot .btn.p{background:var(--pri);border-color:var(--pri)}.ov .bot .btn.wa{background:var(--wa);border-color:var(--wa)}
+.vw{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pan-x pan-y pinch-zoom}
+.vw img{max-width:100%;max-height:100%;background:#fff}
+.vw.z{display:block}.vw.z img{max-width:none;max-height:none;width:240%}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;padding:18px}
+.stage .wrap{position:relative;line-height:0}
+.stage canvas{max-width:100%;max-height:100%;display:block}
+.crop{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none}
+.crop i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--acc);border:3px solid #fff;pointer-events:auto;touch-action:none}
+.modes{display:flex;gap:6px;justify-content:center;padding:4px 10px;flex-wrap:wrap}
+.modes button{background:#1c2426;border:1px solid #333;color:#fff;border-radius:99px;height:40px;padding:0 14px}
+.modes button.on{background:#fff;color:#0b0f10}
+.ov input.nm{background:#1c2426;border:1px solid #333;border-radius:10px;height:44px;padding:0 10px;color:#fff;font-size:16px;width:100%}
+.busy{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:grid;place-items:center;color:#fff;font-weight:700}
+.busy div{background:#14161a;padding:18px 26px;border-radius:14px}
+.note{font-size:14px;color:var(--mute)}
+.hit mark{background:#fde7b0;color:#14161a;border-radius:3px}
+.section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.section p{margin:6px 0 10px}
+.alert{background:#fde3e0;color:#7a160d;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" multiple hidden>
+<input type="file" id="imp" accept=".txt,.json,text/plain,application/json" hidden>
+<script>
+{
+/* ========== helpers ========== */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const isoLocal=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>isoLocal(new Date());
+const parseDate=(s,t)=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);const[h,mi]=(t||'09:00').split(':').map(Number);return new Date(y,m-1,d,h||0,mi||0)};
+const fmtDate=s=>{const d=parseDate(s);if(!d||isNaN(d))return '';try{return d.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return s}};
+const fmtTime=t=>{if(!t)return '';const[h,m]=t.split(':').map(Number);const d=new Date();d.setHours(h,m);try{return d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(e){return t}};
+const dayDiff=s=>{const d=parseDate(s,'00:00');const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/864e5)};
+const relDay=n=>n===0?'النهارده':n===1?'بكرة':n===-1?'امبارح':n>0?(n<=10?`بعد ${n} أيام`:`بعد ${n} يوم`):(-n<=10?`من ${-n} أيام`:`من ${-n} يوم`);
+const norm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const safeName=s=>(String(s||'ملف').replace(/[\\/:*?"<>|]+/g,' ').trim()||'ملف').slice(0,60);
+
+const I={ /* icons */
+scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>',
+gal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>',
+bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+rot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+doc:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12M22 30h20M22 38h20M22 46h12"/></svg>'
+};
+const TYPES=['بطاقة شخصية','سجل تجاري','بطاقة ضريبية','قضية','رخصة','عقد','جواز سفر','أخرى'];
+const REPEAT={none:'مرة واحدة',monthly:'كل شهر',yearly:'كل سنة'};
+const BEFORE={0:'في نفس اليوم',1:'قبلها بيوم',3:'قبلها ب 3 أيام',7:'قبلها بأسبوع',30:'قبلها بشهر'};
+
+function toast(msg,btn,fn,ms=3200){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>`+(btn?`<button>${esc(btn)}</button>`:'');if(btn)t.querySelector('button').onclick=()=>{t.remove();fn()};document.body.append(t);setTimeout(()=>t.remove(),btn?6000:ms)}
+function busy(msg){const b=document.createElement('div');b.className='busy';b.innerHTML=`<div>${esc(msg)}</div>`;document.body.append(b);return()=>b.remove()}
+function sheet(html,onMount){const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;const close=()=>{bg.remove();window.removeEventListener('popstate',close)};bg.onclick=e=>{if(e.target===bg)close()};document.body.append(bg);if(onMount)onMount(bg.querySelector('.sheet'),close);return close}
+function ask(msg,yes='حذف',danger=true){return new Promise(r=>{sheet(`<h3>${esc(msg)}</h3><div class="acts"><button class="btn ${danger?'d':'p'}" data-y>${esc(yes)}</button><button class="btn" data-n>إلغاء</button></div>`,(s,close)=>{s.querySelector('[data-y]').onclick=()=>{close();r(true)};s.querySelector('[data-n]').onclick=()=>{close();r(false)}})})}
+const safe=fn=>async(...a)=>{try{return await fn(...a)}catch(e){console.error(e);toast('حصلت مشكلة: '+(e&&e.message||e))}};
+
+/* ========== storage ========== */
+let db=null;
+function openDB(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('zakkarny',1)}catch(e){return rej(e)}r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('pages')){const p=d.createObjectStore('pages',{keyPath:'id'});p.createIndex('fileId','fileId')}if(!d.objectStoreNames.contains('reminders'))d.createObjectStore('reminders',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();res(db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const st=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
+const all=s=>req(st(s).getAll());
+const get=(s,id)=>req(st(s).get(id));
+const markDirty=()=>{try{localStorage.setItem('dirtyAt',Date.now())}catch(e){}};
+const put=(s,v,quiet)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(v);t.oncomplete=()=>{if(!quiet)markDirty();res(v)};t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('المساحة ممكن تكون خلصت'))});
+const del=(s,id)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(id);t.oncomplete=()=>{markDirty();res()};t.onerror=()=>rej(t.error)});
+const pagesOf=fid=>req(st('pages').index('fileId').getAll(fid)).then(a=>a.sort((x,y)=>x.order-y.order));
+const urls=new Map();
+const url=(key,blob)=>{if(!blob)return '';if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key)};
+const dropUrl=key=>{for(const k of[key,key+'t']){if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}}};
+
+/* ========== reminders logic ========== */
+function nextOcc(r){ /* returns date string of current occurrence */return r.date}
+function advance(r){const d=parseDate(r.date,'00:00');if(r.repeat==='monthly'){const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last))}else if(r.repeat==='yearly'){d.setFullYear(d.getFullYear()+1)}return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+async function activeRems(){const a=(await all('reminders')).filter(r=>!r.done);a.sort((x,y)=>parseDate(x.date,x.time)-parseDate(y.date,y.time));return a}
+const remState=r=>{const n=dayDiff(r.date);const due=parseDate(r.date,r.time)<=new Date();return due||n<0?'late':n<=(Math.max(+r.before||0,3))?'soon':''};
+function gcal(r,fileTitle){const s=parseDate(r.date,r.time),e=new Date(s.getTime()+30*6e4);const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';let tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(_){}let u=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.title)}&dates=${f(s)}/${f(e)}&ctz=${encodeURIComponent(tz)}&details=${encodeURIComponent((r.notes||'')+(fileTitle?'\nالملف: '+fileTitle:''))}`;if(r.repeat==='yearly')u+='&recur='+encodeURIComponent('RRULE:FREQ=YEARLY');if(r.repeat==='monthly')u+='&recur='+encodeURIComponent('RRULE:FREQ=MONTHLY');return u}
+let swReg=null;
+async function notify(title,body,tag){try{if(!('Notification'in window)||Notification.permission!=='granted')return false;const o={body,tag,dir:'rtl',lang:'ar',icon:'icon-192.png',badge:'icon-192.png'};if(swReg)await swReg.showNotification(title,o);else new Notification(title,o);return true}catch(e){return false}}
+async function checkDue(){if(!db)return;try{const now=Date.now();for(const r of await activeRems()){const at=parseDate(r.date,r.time).getTime()-(+r.before||0)*864e5;if(now>=at&&r.notified!==r.date){const n=dayDiff(r.date);await notify('ذكّرني: '+r.title,(n<=0?'الميعاد '+relDay(n):'الميعاد '+relDay(n)+' – '+fmtDate(r.date)),r.id);r.notified=r.date;await put('reminders',r,true)}}updateBadge()}catch(e){console.error(e)}}
+async function updateBadge(){try{const n=(await activeRems()).filter(r=>remState(r)==='late').length;const b=document.querySelector('nav.bn a[href="#rem"] i');if(b){b.textContent=n;b.hidden=!n}if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
+
+/* ========== image / scan ========== */
+async function loadImage(file){const max=2400;let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('الصورة مش مقروءة'));im.src=URL.createObjectURL(file)})}const w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
+function rotate(c){const o=document.createElement('canvas');o.width=c.height;o.height=c.width;const x=o.getContext('2d');x.translate(o.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return o}
+function filterCanvas(ctx,w,h,mode){if(mode==='orig')return;const d=ctx.getImageData(0,0,w,h),a=d.data,hist=new Uint32Array(256),n=w*h;for(let i=0;i<a.length;i+=4)hist[(a[i]*77+a[i+1]*150+a[i+2]*29)>>8]++;const pct=p=>{let s=0,t=n*p;for(let v=0;v<256;v++){s+=hist[v];if(s>=t)return v}return 255};const lo=pct(.02),hi=Math.max(lo+30,pct(mode==='doc'?.85:.95));const sc=255/(hi-lo);for(let i=0;i<a.length;i+=4){const L=(a[i]*77+a[i+1]*150+a[i+2]*29)>>8;let v=(L-lo)*sc;v=v<0?0:v>255?255:v;if(mode==='doc'){let t=v/255;t=t*t*(3-2*t);t=t>.82?1:t;v=t*255;a[i]=a[i+1]=a[i+2]=v}else if(mode==='gray'){a[i]=a[i+1]=a[i+2]=v}else{const k=L?v/L:1;a[i]=Math.min(255,a[i]*k);a[i+1]=Math.min(255,a[i+1]*k);a[i+2]=Math.min(255,a[i+2]*k)}}ctx.putImageData(d,0,0)}
+const toBlob=(c,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('تعذر حفظ الصورة')),'image/jpeg',q));
+async function renderOut(src,rect,mode){const max=1800,k=Math.min(1,max/Math.max(rect.w,rect.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(rect.w*k));c.height=Math.max(1,Math.round(rect.h*k));const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,rect.x,rect.y,rect.w,rect.h,0,0,c.width,c.height);filterCanvas(x,c.width,c.height,mode);const blob=await toBlob(c,.85);const tk=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*tk);t.height=Math.round(c.height*tk);t.getContext('2d').drawImage(c,0,0,t.width,t.height);const thumb=await toBlob(t,.7);return{blob,thumb,w:c.width,h:c.height}}
+
+let scanCtx=null; /* {fileId, queue:[]} */
+function startScan(fileId,from){scanCtx={fileId,queue:[]};const inp=from==='gal'?$('#gal'):$('#cam');inp.value='';inp.click()}
+$('#cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&scanCtx)openEditor(f)};
+$('#gal').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length&&scanCtx){scanCtx.queue=fs.slice(1);openEditor(fs[0])}};
+
+async function openEditor(file){
+  const done=busy('بيجهز الصورة…');let src;
+  try{src=await loadImage(file)}catch(e){done();toast('مش قادر أفتح الصورة، جرّب تاني');return}
+  done();
+  const count=(await pagesOf(scanCtx.fileId)).length;
+  let mode='doc',rect={x:0,y:0,w:src.width,h:src.height};
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="bar"><button class="ib" data-a="cancel" aria-label="إلغاء">${I.x}</button><input class="nm" value="${esc('ورقة '+(count+1))}" aria-label="اسم الورقة"><button class="ib" data-a="rot" aria-label="تدوير">${I.rot}</button></div>
+  <div class="stage"><div class="wrap"><canvas></canvas><div class="crop"><i data-c="0"></i><i data-c="1"></i><i data-c="2"></i><i data-c="3"></i></div></div></div>
+  <div class="modes"><button data-m="doc">مستند واضح</button><button data-m="color">ملوّن محسّن</button><button data-m="gray">رمادي</button><button data-m="orig">الأصل</button></div>
+  <div class="bot"><button class="btn" data-a="full">الصورة كاملة</button><button class="btn p" data-a="save">حفظ</button>${scanCtx.queue.length?'':'<button class="btn p" data-a="next">حفظ وصوّر اللي بعدها</button>'}</div>`;
+  document.body.append(ov);
+  const cv=ov.querySelector('canvas'),crop=ov.querySelector('.crop'),stage=ov.querySelector('.stage');
+  let scale=1;
+  function draw(){const sw=stage.clientWidth-36,sh=stage.clientHeight-36;scale=Math.min(sw/src.width,sh/src.height,1);const w=Math.max(1,Math.round(src.width*scale)),h=Math.max(1,Math.round(src.height*scale));cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);filterCanvas(x,w,h,mode);cv.style.width=w+'px';cv.style.height=h+'px';place()}
+  function place(){crop.style.left=rect.x*scale+'px';crop.style.top=rect.y*scale+'px';crop.style.width=rect.w*scale+'px';crop.style.height=rect.h*scale+'px';const hs=crop.querySelectorAll('i');const pos=[[0,0],[1,0],[1,1],[0,1]];hs.forEach((el,i)=>{el.style.left=pos[i][0]*100+'%';el.style.top=pos[i][1]*100+'%'})}
+  function setMode(m){mode=m;ov.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));draw()}
+  /* corner drag */
+  crop.querySelectorAll('i').forEach(h=>{h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const c=+h.dataset.c;const box=cv.getBoundingClientRect();const mv=ev=>{let px=(ev.clientX-box.left)/scale,py=(ev.clientY-box.top)/scale;px=Math.max(0,Math.min(src.width,px));py=Math.max(0,Math.min(src.height,py));let x1=rect.x,y1=rect.y,x2=rect.x+rect.w,y2=rect.y+rect.h;const min=40/scale;if(c===0||c===3)x1=Math.min(px,x2-min);else x2=Math.max(px,x1+min);if(c===0||c===1)y1=Math.min(py,y2-min);else y2=Math.max(py,y1+min);rect={x:x1,y:y1,w:x2-x1,h:y2-y1};place()};const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}});
+  ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  const ro=new ResizeObserver(()=>draw());ro.observe(stage);
+  const close=()=>{ro.disconnect();ov.remove()};
+  let saving=false;
+  async function save(){if(saving)return;saving=true;const done=busy('بيحفظ…');try{const out=await renderOut(src,{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.w),h:Math.round(rect.h)},mode);const name=ov.querySelector('.nm').value.trim()||('ورقة '+(count+1));await put('pages',{id:uid(),fileId:scanCtx.fileId,name,...out,order:Date.now(),created:Date.now(),ocr:'pending'});setTimeout(runOcrQueue,300);const f=await get('files',scanCtx.fileId);if(f){f.updated=Date.now();await put('files',f)}done();close();return true}catch(e){done();saving=false;toast('ما اتحفظتش: '+(e.message||e)+' – حاول تاني');return false}}
+  ov.onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='cancel'){close();scanCtx.queue=[];render();}
+    else if(a==='rot'){src=rotate(src);rect={x:0,y:0,w:src.width,h:src.height};draw()}
+    else if(a==='full'){rect={x:0,y:0,w:src.width,h:src.height};place()}
+    else if(a==='next'){$('#cam').value='';$('#cam').click();if(await save())toast('اتحفظت ✓ صوّر الورقة اللي بعدها');render()}
+    else if(a==='save'){if(await save()){if(scanCtx.queue.length){openEditor(scanCtx.queue.shift())}else{toast('اتحفظت ✓','صوّر ورقة كمان',()=>startScan(scanCtx.fileId,'cam'))}render()}}
+  };
+  setMode('doc');
+}
+
+/* ========== OCR: read the paper, pull out numbers and dates ========== */
+const toLatin=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+function extract(raw){
+  const t=toLatin(raw).replace(/[‎‏‪-‮]/g,'');
+  const n=norm(t);
+  const fields=[],seen=new Set();
+  const add=(label,value)=>{value=String(value).trim();const k=value.replace(/\D/g,'')||value;if(!value||seen.has(k))return;seen.add(k);fields.push({label,value})};
+  /* dates */
+  const dates=[];const re=/(\d{1,4})\s*[\/\-\.\\]\s*(\d{1,2})\s*[\/\-\.\\]\s*(\d{1,4})/g;let m;
+  while((m=re.exec(t))){let y,mo,d;const a=+m[1],b=+m[2],c=+m[3];if(m[1].length===4){y=a;mo=b;d=c}else if(m[3].length===4){y=c;mo=b;d=a}else continue;
+    if(y<1950||y>2100||mo<1||mo>12||d<1||d>31)continue;const iso=y+'-'+pad(mo)+'-'+pad(d);
+    const before=norm(t.slice(Math.max(0,m.index-45),m.index));
+    const isExp=/انتها|ينتهي|تنتهي|سار|صالح|حتي|نهايه|تجديد|expir|valid|until/.test(before);
+    if(!dates.some(x=>x.date===iso))dates.push({date:iso,exp:isExp});else if(isExp)dates.find(x=>x.date===iso).exp=true}
+  /* numbers (digits joined across stray spaces) */
+  const j=t.replace(/(\d)[ \t]+(?=\d)/g,'$1');
+  const nid=j.match(/(?<!\d)[23]\d{13}(?!\d)/);if(nid)add('الرقم القومي',nid[0]);
+  const tax=t.match(/(?<!\d)(\d{3})\s*[-–]\s*(\d{3})\s*[-–]\s*(\d{3})(?!\d)/);if(tax)add('رقم التسجيل الضريبي',tax[1]+'-'+tax[2]+'-'+tax[3]);
+  else{const tx=n.match(/(?:ضريب|التسجيل)[^\d\n]{0,30}(\d{9})(?!\d)/);if(tx)add('رقم التسجيل الضريبي',tx[1].replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'))}
+  const cr=n.match(/سجل[^\d\n]{0,25}?(\d{2,8})(?!\d)/);if(cr)add('رقم السجل التجاري',cr[1]);
+  const cs=n.match(/(قضي|دعو|جنح|استئناف|طعن)[^\d\n]{0,25}?(\d{1,7})[^\d\n]{0,12}لسن\S*\s*(\d{4})/);if(cs)add('رقم القضية',cs[2]+' لسنة '+cs[3]);
+  const fl=n.match(/(?:ملف|مامور)[^\d\n]{0,25}?(\d[\d\/\-]{2,15}\d)/);if(fl)add('رقم الملف',fl[1]);
+  const pp=t.match(/\b[A-Z]\d{8}\b/);if(pp)add('رقم الجواز',pp[0]);
+  const gen=/رقم\s*([^\d\n:]{0,20})[:\s]*(\d[\d\/\-]{3,20}\d)/g;let g,c=0;while((g=gen.exec(n))&&c<4){c++;const lb=('رقم '+g[1].trim()).trim();add(lb.length>4?lb:'رقم',g[2])}
+  return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}
+}
+let ocrWorker=null,ocrBusy=false,ocrIdle=null;
+async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
+  ocrWorker=await Tesseract.createWorker(['ara','eng'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
+async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
+  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending');if(!p)break;
+    try{const w=await getWorker();const r=await w.recognize(p.blob);p.text=(r.data.text||'').replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done'}
+    catch(e){console.warn('ocr',e);p.ocr='fail';ocrWorker=null}
+    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;await put('pages',cur,true);
+    if(cur.ocr==='done')await applyExtract(cur);
+    if(location.hash==='#f-'+cur.fileId)render()}}
+  finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
+async function applyExtract(p){const f=await get('files',p.fileId);if(!f)return;const ex=extract(p.text);
+  const exp=ex.dates.filter(d=>d.exp).pop();
+  if(exp&&exp.date!==f.expiry&&!(f.dismissed||[]).includes(exp.date))toast(`لقيت تاريخ انتهاء في «${f.title}»`,'راجعه',()=>confirmExp(f.id,exp.date))}
+async function confirmExp(fid,date){const f=await get('files',fid);if(!f)return;
+  sheet(`<h3>تاريخ الانتهاء</h3><p class="note">ده التاريخ اللي اتقرا من الورقة. قارنه بالورقة وعدّله لو فيه غلط.</p><label class="f">تاريخ الانتهاء<input id="ce" type="date" value="${esc(date)}"></label><label class="f">التنبيه<select id="cb">${Object.entries(BEFORE).map(([k,v])=>`<option value="${k}" ${k==='30'?'selected':''}>${v}</option>`).join('')}</select></label><div class="acts"><button class="btn p" data-ok>ضيفه للتنبيهات</button><button class="btn" data-no>مش صح</button></div>`,(s,close)=>{
+    s.querySelector('[data-no]').onclick=safe(async()=>{close();const g=await get('files',fid);if(g){g.dismissed=[...(g.dismissed||[]),date];await put('files',g,true)}});
+    s.querySelector('[data-ok]').onclick=safe(async()=>{const d=s.querySelector('#ce').value;if(!d){toast('اختار التاريخ');return}const g=await get('files',fid);if(!g)return close();g.expiry=d;const r=(g.remId&&await get('reminders',g.remId))||{id:uid(),time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+g.title,date:d,before:+s.querySelector('#cb').value,fileId:g.id,done:false,notified:null});await put('reminders',r);g.remId=r.id;await put('files',g);close();toast('اتضاف للتنبيهات ✓');checkDue();render()})})}
+function summaryOf(ps){const fields=[],dates=[],seen=new Set();for(const p of ps){if(!p.text)continue;const ex=extract(p.text);for(const x of ex.fields){const k=x.value.replace(/\D/g,'')||x.value;if(!seen.has(k)){seen.add(k);fields.push({...x,page:p.name})}}for(const d of ex.dates)if(!dates.some(y=>y.date===d.date))dates.push({...d,page:p.name})}return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}}
+
+/* ========== PDF ========== */
+async function makePdf(pages){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));const n=pages.length,N=3+n*3;const kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' ');offs[1]=len;push('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');offs[2]=len;push(`2 0 obj\n<</Type/Pages/Kids[${kids}]/Count ${n}>>\nendobj\n`);for(let i=0;i<n;i++){const p=pages[i],pid=3+i*3,cid=pid+1,iid=pid+2;const W=595,H=Math.round(595*p.h/p.w);const img=new Uint8Array(await p.blob.arrayBuffer());offs[pid]=len;push(`${pid} 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im0 ${iid} 0 R>>>>/Contents ${cid} 0 R>>\nendobj\n`);const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;offs[cid]=len;push(`${cid} 0 obj\n<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);offs[iid]=len;push(`${iid} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`);push(img);push('\nendstream\nendobj\n')}const xo=len;let x=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x);push(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
+
+/* ========== share ========== */
+async function shareFiles(files,text,waNum){
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text});return true}}
+  catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}
+  /* fallback: download, then open WhatsApp chat */
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  if(waNum)toast('اتنزّل الملف. افتح واتساب وارفقه','افتح المحادثة',()=>{const a=document.createElement('a');a.href='https://wa.me/'+waNum;a.target='_blank';a.rel='noopener';a.click()});
+  else toast('الموبايل ده مش بيدعم الإرسال المباشر، اتنزّل الملف وتقدر تبعته من واتساب');
+  return true;
+}
+function shareMenu(file,pages){
+  if(!pages.length){toast('مفيش أوراق في الملف ده لسه');return}
+  const pdfP=makePdf(pages).catch(()=>null);
+  sheet(`<h3>إرسال «${esc(file.title)}»</h3>
+  <button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
+  <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>
+  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();await sendPages(file,pages,k,pdfP)})});
+}
+async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title)}
+
+/* ========== views ========== */
+let filter='الكل';
+const nav=cur=>`<nav class="bn">${[['#','الأوراق',I.folder],['#search','بحث',I.search],['#rem','المواعيد',I.bell],['#set','الإعدادات',I.gear]].map(([h,t,ic])=>`<a href="${h}" class="${cur===h?'on':''}">${ic}<span>${t}</span>${h==='#rem'?'<i hidden></i>':''}</a>`).join('')}</nav>`;
+function expBadge(f){if(!f.expiry)return '';const n=dayDiff(f.expiry);if(n<0)return `<span class="badge bad">منتهية ${relDay(n)}</span>`;if(n<=60)return `<span class="badge warn">تنتهي ${relDay(n)}</span>`;return ''}
+async function fileCard(f){const ps=await pagesOf(f.id);const t=ps[0];return `<button class="fc" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:esc(f.type||'ملف')}</span><span><b>${esc(f.title)}</b><small>${esc(f.type||'')}${f.number?' · '+esc(f.number):''} · ${ps.length} ورقة</small>${expBadge(f)}</span></button>`}
+function remRow(r,files){const f=files&&files.find(x=>x.id===r.fileId);const n=dayDiff(r.date);return `<div class="rem ${remState(r)}"><div class="t"><b>${esc(r.title)}</b><small>${relDay(n)} · ${esc(fmtDate(r.date))}${r.time?' · '+esc(fmtTime(r.time)):''}${r.repeat&&r.repeat!=='none'?' · '+REPEAT[r.repeat]:''}${f?' · '+esc(f.title):''}</small></div><div class="acts"><button class="btn s" data-done="${esc(r.id)}">تم</button><button class="btn s" data-er="${esc(r.id)}">تعديل</button></div></div>`}
+
+async function vHome(){
+  const files=(await all('files')).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const rems=(await activeRems()).filter(r=>dayDiff(r.date)<=30).slice(0,3);
+  const counts={};files.forEach(f=>counts[f.type]=(counts[f.type]||0)+1);
+  const shown=filter==='الكل'?files:files.filter(f=>f.type===filter);
+  const cards=(await Promise.all(shown.map(fileCard))).join('');
+  if(files.length&&backupDue())setTimeout(()=>buildBackup().catch(()=>{}),800);
+  app.innerHTML=`<header class="top"><h1>ذكّرني</h1><p>أوراقك الرسمية ومواعيدها في مكان واحد</p><button class="search" onclick="location.hash='#search'">${I.search.replace('<svg','<svg width="22" height="22"')}<span>ابحث في الأوراق…</span></button></header>
+  <main>${files.length&&backupDue()?`<div class="section" style="border-color:var(--wa)"><b>النسخة الاحتياطية جاهزة</b><p class="note">${BK.last()?'آخر نسخة '+relDay(dayDiff(isoLocal(new Date(BK.last())))):'لسه معملتش أي نسخة'}. ابعتها على واتساب عشان أوراقك متضيعش لو حصل حاجة للموبايل.</p><button class="btn wa" data-bk>${I.send} ابعت النسخة${BK.num()?' لـ '+esc(BK.num()):''}</button></div>`:''}${rems.length?`<h2>مواعيد قريبة</h2><div class="list">${rems.map(r=>remRow(r,files)).join('')}</div>`:''}
+  <h2>الملفات</h2>${files.length?`<div class="chips">${['الكل',...TYPES.filter(t=>counts[t])].map(t=>`<button class="${t===filter?'on':''}" data-t="${esc(t)}">${esc(t)}${t==='الكل'?'':' ('+counts[t]+')'}</button>`).join('')}</div><div class="list">${cards||'<div class="empty">مفيش ملفات من النوع ده</div>'}</div>`
+  :`<div class="empty">${I.doc}<p><b>ابدأ بأول ملف</b><br>مثلاً «بطاقة ضريبية» أو «قضية رقم ١٢٣»، وبعدها صوّر أوراقه.</p><button class="btn p" data-new>${I.plus} ملف جديد</button></div>`}</main>
+  <button class="fab" data-new>${I.plus} ملف جديد</button>${nav('#')}`;
+  app.onclick=safe(async e=>{const t=e.target;
+    const fb=t.closest('[data-f]');if(fb)return location.hash='#f-'+fb.dataset.f;
+    const ch=t.closest('[data-t]');if(ch){filter=ch.dataset.t;return vHome()}
+    if(t.closest('[data-new]'))return editFile();
+    if(t.closest('[data-bk]'))return backupFlow();
+    remClicks(t);
+  });
+}
+function remClicks(t){const d=t.closest('[data-done]');if(d)return markDone(d.dataset.done);const er=t.closest('[data-er]');if(er)return get('reminders',er.dataset.er).then(r=>editRem(r))}
+async function markDone(id){const r=await get('reminders',id);if(!r)return;if(r.repeat&&r.repeat!=='none'){r.date=advance(r);r.notified=null;toast('تمام ✓ الميعاد الجاي '+fmtDate(r.date))}else{r.done=true;toast('تمام ✓','تراجع',async()=>{r.done=false;await put('reminders',r);render()})}await put('reminders',r);render()}
+
+async function vFile(id){
+  const f=await get('files',id);if(!f){location.hash='#';return}
+  const ps=await pagesOf(id);
+  const rems=(await activeRems()).filter(r=>r.fileId===id);
+  app.innerHTML=`<header class="top"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p>${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
+  <main>
+  <div class="grid2"><button class="btn p" data-scan="cam">${I.scan} صوّر ورقة</button><button class="btn" data-scan="gal">${I.gal} من الصور</button></div>
+  <div style="margin-top:10px"><button class="btn wa" style="width:100%;min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button></div>
+  ${expBadge(f)?`<div style="margin-top:10px">${expBadge(f)}</div>`:''}
+  ${sumCard(f,ps)}
+  <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
+  <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
+  <h2>البيانات</h2><div class="meta"><div><span>النوع</span><b>${esc(f.type||'—')}</b></div>${f.number?`<div><span>الرقم</span><b>${esc(f.number)}</b></div>`:''}${f.expiry?`<div><span>تاريخ الانتهاء</span><b>${esc(fmtDate(f.expiry))}</b></div>`:''}${f.notes?`<div><span>ملاحظات</span><b>${esc(f.notes)}</b></div>`:''}<div><span>آخر تعديل</span><b>${esc(new Date(f.updated||f.created).toLocaleDateString('ar-EG'))}</b></div></div>
+  <div class="grid2" style="margin-top:12px"><button class="btn" data-edit>تعديل البيانات</button><button class="btn d" data-delf>حذف الملف</button></div>
+  </main>${nav('')}`;
+  app.onclick=safe(async e=>{const t=e.target;
+    if(t.closest('[data-back]'))return history.length>1?history.back():(location.hash='#');
+    const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
+    if(t.closest('[data-share]'))return shareMenu(f,ps);
+    const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
+    if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
+    if(t.closest('[data-edit]'))return editFile(f);
+    const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('اتنسخ ✓')}catch(_){toast(cp.dataset.copy)}return}
+    const se=t.closest('[data-setexp]');if(se)return confirmExp(f.id,se.dataset.setexp);
+    const sn=t.closest('[data-setnum]');if(sn){f.number=sn.dataset.setnum;await put('files',f);toast('اتحفظ كرقم الملف ✓');return render()}
+    if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
+    const st_=t.closest('[data-settext]');if(st_){const p=ps.find(x=>x.id===st_.dataset.settext);return showText(p)}
+    if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');location.hash='#'}return}
+    remClicks(t);
+  });
+}
+
+function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending');const s=summaryOf(ps);
+  const expSug=s.dates.filter(d=>d.exp&&d.date!==f.expiry);
+  if(!s.fields.length&&!s.dates.length)return `<h2>ملخص البيانات</h2><div class="section"><p class="note">${pending?'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.':'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
+  return `<h2>ملخص البيانات</h2><div class="meta">${s.fields.map(x=>`<div><span>${esc(x.label)}</span><b><button class="btn s" data-copy="${esc(x.value)}" style="direction:ltr" aria-label="نسخ">${esc(x.value)}</button>${f.number===x.value?'':` <button class="btn s" data-setnum="${esc(x.value)}">اعتمده</button>`}</b></div>`).join('')}
+  ${s.dates.map(d=>`<div><span>${d.exp?'تاريخ انتهاء':'تاريخ في الورقة'}</span><b>${esc(fmtDate(d.date))}${d.date===f.expiry?' ✓ في التنبيهات':` <button class="btn s" data-setexp="${esc(d.date)}">${d.exp?'ضيفه للتنبيهات':'ده تاريخ الانتهاء'}</button>`}</b></div>`).join('')}</div>
+  <p class="note">${pending?'لسه بيقرا باقي الأوراق… ':''}القراءة الآلية بتقرا الكلام كويس، لكن الأرقام العربي (١٢٣) ممكن تتقري غلط. راجع أي رقم أو تاريخ على الورقة قبل ما تعتمده.${pending?'':' <button class="btn s" data-reocr>اقرأ تاني</button>'}</p>`}
+function showText(p){sheet(`<h3>النص المقروء من «${esc(p.name)}»</h3><pre style="white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:12px;max-height:50vh;overflow:auto">${esc(p.text||'(مفيش نص)')}</pre><div class="acts"><button class="btn" data-c>قفل</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=c)}
+function viewer(f,ps,pid){
+  let i=Math.max(0,ps.findIndex(p=>p.id===pid));
+  const ov=document.createElement('div');ov.className='ov';document.body.append(ov);
+  const close=()=>{ov.remove();window.removeEventListener('popstate',close)};
+  history.pushState({ov:1},'');window.addEventListener('popstate',close);
+  const closeNav=()=>{if(history.state&&history.state.ov)history.back();else close()};
+  function show(){const p=ps[i];ov.innerHTML=`<div class="bar"><button class="ib" data-a="x" aria-label="إغلاق">${I.x}</button><span class="grow">${esc(p.name)} <small style="opacity:.6">(${i+1}/${ps.length})</small></span>${ps.length>1?`<button class="ib" data-a="prev" aria-label="السابقة">→</button><button class="ib" data-a="nxt" aria-label="التالية">←</button>`:''}</div>
+  <div class="vw"><img src="${url(p.id,p.blob)}" alt="${esc(p.name)}"></div>
+  <div class="bot"><button class="btn wa" data-a="send">${I.send} إرسال</button><button class="btn" data-a="ren">تغيير الاسم</button>${p.text?'<button class="btn" data-a="txt">النص المقروء</button>':''}<button class="btn" data-a="first">خليها الأولى</button><button class="btn" data-a="del" style="color:#ff8a7a">حذف</button></div>`}
+  show();
+  ov.onclick=safe(async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a){if(e.target.tagName==='IMG')ov.querySelector('.vw').classList.toggle('z');return}const p=ps[i];
+    if(a==='x')closeNav();
+    else if(a==='prev'){i=(i-1+ps.length)%ps.length;show()}
+    else if(a==='nxt'){i=(i+1)%ps.length;show()}
+    else if(a==='send'){const done=busy('بيجهز…');const fl=new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'});done();await shareFiles([fl],f.title+' – '+p.name)}
+    else if(a==='txt')showText(p);
+    else if(a==='ren'){sheet(`<h3>اسم الورقة</h3><label class="f">الاسم<input id="rn" value="${esc(p.name)}"></label><div class="acts"><button class="btn p" data-ok>حفظ</button></div>`,(s,c)=>{const inp=s.querySelector('#rn');inp.focus();inp.select();const ok=async()=>{p.name=inp.value.trim()||p.name;await put('pages',p);c();show();render()};s.querySelector('[data-ok]').onclick=safe(ok);inp.onkeydown=e=>{if(e.key==='Enter')ok()}})}
+    else if(a==='first'){p.order=Math.min(...ps.map(x=>x.order))-1;await put('pages',p);ps.sort((x,y)=>x.order-y.order);i=0;show();render();toast('بقت الورقة الأولى')}
+    else if(a==='del'){if(await ask(`تحذف «${p.name}»؟`)){await del('pages',p.id);dropUrl(p.id);ps.splice(i,1);render();if(!ps.length)closeNav();else{i=Math.min(i,ps.length-1);show()}toast('اتحذفت')}}
+  });
+}
+
+function editFile(f){
+  const isNew=!f;f=f||{id:uid(),title:'',type:TYPES[0],number:'',expiry:'',notes:'',created:Date.now()};
+  sheet(`<h3>${isNew?'ملف جديد':'تعديل الملف'}</h3>
+  <label class="f">اسم الملف<input id="ft" value="${esc(f.title)}" placeholder="مثلاً: البطاقة الضريبية للشركة" maxlength="120"></label>
+  <label class="f">النوع<select id="fy">${TYPES.map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></label>
+  <div class="row2"><label class="f">الرقم (اختياري)<input id="fn" value="${esc(f.number)}" inputmode="text"></label><label class="f">تاريخ الانتهاء<input id="fe" type="date" value="${esc(f.expiry)}"></label></div>
+  <label class="ck" id="ckw" ${f.expiry?'':'hidden'}><input type="checkbox" id="fr" ${f.remId||isNew?'checked':''}> فكّرني بالتجديد قبلها بشهر</label>
+  <label class="f">ملاحظات<textarea id="fo" placeholder="أي تفاصيل تساعدك في البحث بعدين">${esc(f.notes)}</textarea></label>
+  <div class="acts"><button class="btn p" data-ok>${isNew?'إنشاء وتصوير الأوراق':'حفظ'}</button><button class="btn" data-no>إلغاء</button></div>`,(s,close)=>{
+    const ft=s.querySelector('#ft');if(isNew)setTimeout(()=>ft.focus(),250);
+    s.querySelector('#fe').onchange=e=>{s.querySelector('#ckw').hidden=!e.target.value};
+    s.querySelector('[data-no]').onclick=close;
+    let busyS=false;
+    s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const title=ft.value.trim();if(!title){ft.focus();toast('اكتب اسم الملف');return}busyS=true;
+      Object.assign(f,{title,type:s.querySelector('#fy').value,number:s.querySelector('#fn').value.trim(),expiry:s.querySelector('#fe').value,notes:s.querySelector('#fo').value.trim(),updated:Date.now()});
+      const want=f.expiry&&s.querySelector('#fr').checked;
+      if(want){const r=(f.remId&&await get('reminders',f.remId))||{id:uid(),before:30,time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+title,date:f.expiry,fileId:f.id,done:false,notified:r.date===f.expiry?r.notified:null});await put('reminders',r);f.remId=r.id}
+      else if(f.remId){await del('reminders',f.remId).catch(()=>{});f.remId=null}
+      await put('files',f);close();
+      if(isNew){location.hash='#f-'+f.id;toast('اتعمل الملف ✓','صوّر أول ورقة',()=>startScan(f.id,'cam'))}else render()});
+  });
+}
+
+async function editRem(r){
+  const isNew=!r.id;r=Object.assign({title:'',date:todayStr(),time:'09:00',repeat:'none',before:1,fileId:'',notes:''},r);
+  const files=(await all('files')).sort((a,b)=>a.title.localeCompare(b.title,'ar'));
+  sheet(`<h3>${isNew?'ميعاد جديد':'تعديل الميعاد'}</h3>
+  <label class="f">الميعاد<input id="rt" value="${esc(r.title)}" placeholder="مثلاً: جلسة القضية، تجديد السجل" maxlength="120"></label>
+  <div class="row2"><label class="f">التاريخ<input id="rd" type="date" value="${esc(r.date)}"></label><label class="f">الساعة<input id="rh" type="time" value="${esc(r.time)}"></label></div>
+  <div class="row2"><label class="f">التكرار<select id="rp">${Object.entries(REPEAT).map(([k,v])=>`<option value="${k}" ${k===r.repeat?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">التنبيه<select id="rb">${Object.entries(BEFORE).map(([k,v])=>`<option value="${k}" ${+k===+r.before?'selected':''}>${v}</option>`).join('')}</select></label></div>
+  <label class="f">مرتبط بملف<select id="rf"><option value="">بدون</option>${files.map(f=>`<option value="${esc(f.id)}" ${f.id===r.fileId?'selected':''}>${esc(f.title)}</option>`).join('')}</select></label>
+  <label class="f">ملاحظات<textarea id="rn">${esc(r.notes)}</textarea></label>
+  <div class="acts"><button class="btn p" data-ok>حفظ</button>${isNew?'<button class="btn" data-no>إلغاء</button>':'<button class="btn d" data-del>حذف</button>'}</div>
+  ${isNew?'':`<a class="btn" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${esc(gcal(r,(files.find(f=>f.id===r.fileId)||{}).title))}">${I.cal} أضفه لتقويم جوجل (منبّه أكيد)</a>`}`,(s,close)=>{
+    const rt=s.querySelector('#rt');if(isNew&&!r.title)setTimeout(()=>rt.focus(),250);
+    s.querySelector('[data-no]')?.addEventListener('click',close);
+    s.querySelector('[data-del]')?.addEventListener('click',safe(async()=>{close();if(await ask('تحذف الميعاد ده؟')){await del('reminders',r.id);render()}}));
+    s.querySelector('[data-ok]').onclick=safe(async()=>{const title=rt.value.trim(),date=s.querySelector('#rd').value;if(!title){rt.focus();toast('اكتب الميعاد');return}if(!date){toast('اختار التاريخ');return}
+      const changed=date!==r.date||s.querySelector('#rh').value!==r.time||+s.querySelector('#rb').value!==+r.before;
+      Object.assign(r,{id:r.id||uid(),title,date,time:s.querySelector('#rh').value||'09:00',repeat:s.querySelector('#rp').value,before:+s.querySelector('#rb').value,fileId:s.querySelector('#rf').value,notes:s.querySelector('#rn').value.trim(),done:false});if(changed)r.notified=null;
+      await put('reminders',r);close();render();
+      if(isNew){if('Notification'in window&&Notification.permission==='default')askNotif();else toast('اتحفظ ✓','أضفه لتقويم جوجل',()=>{const a=document.createElement('a');a.href=gcal(r);a.target='_blank';a.rel='noopener';a.click()})}checkDue()});
+  });
+}
+async function askNotif(){try{const p=await Notification.requestPermission();toast(p==='granted'?'التنبيهات اشتغلت ✓':'التنبيهات مقفولة، تقدر تفتحها من إعدادات المتصفح');if(p==='granted')checkDue()}catch(e){}}
+
+async function vRem(){
+  const files=await all('files');const a=await activeRems();
+  const late=a.filter(r=>remState(r)==='late'),rest=a.filter(r=>remState(r)!=='late');
+  const doneList=(await all('reminders')).filter(r=>r.done).slice(-10).reverse();
+  app.innerHTML=`<header class="top"><h1>المواعيد</h1><p>جلسات، تجديدات، وأي ميعاد مهم</p></header><main>
+  ${'Notification'in window&&Notification.permission!=='granted'?`<div class="section"><b>شغّل التنبيهات</b><p class="note">عشان يوصلك إشعار على الموبايل وقت الميعاد. للتنبيه الأكيد حتى لو التطبيق مقفول، دوس على أي ميعاد واختار «أضفه لتقويم جوجل».</p><button class="btn p" data-notif>${I.bell} تشغيل التنبيهات</button></div>`:''}
+  ${late.length?`<h2 style="color:var(--red)">فات ميعادها أو النهارده</h2><div class="list">${late.map(r=>remRow(r,files)).join('')}</div>`:''}
+  <h2>الجاية</h2>${rest.length?`<div class="list">${rest.map(r=>remRow(r,files)).join('')}</div>`:`<div class="empty">${I.bell.replace('<svg','<svg style="width:48px;height:48px"')}<p>مفيش مواعيد جاية.</p></div>`}
+  ${doneList.length?`<h2>اتعملت مؤخراً</h2><div class="list">${doneList.map(r=>`<div class="rem" style="opacity:.6"><div class="t"><b>${esc(r.title)}</b><small>${esc(fmtDate(r.date))}</small></div><div class="acts"><button class="btn s" data-undo="${esc(r.id)}">رجّعه</button></div></div>`).join('')}</div>`:''}
+  </main><button class="fab" data-add>${I.plus} ميعاد جديد</button>${nav('#rem')}`;
+  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-add]'))return editRem({});if(t.closest('[data-notif]'))return askNotif();const u=t.closest('[data-undo]');if(u){const r=await get('reminders',u.dataset.undo);r.done=false;await put('reminders',r);return render()}remClicks(t)});
+}
+
+let q='';
+async function vSearch(){
+  app.innerHTML=`<header class="top"><h1>بحث</h1><label class="search">${I.search.replace('<svg','<svg width="22" height="22"')}<input id="q" type="search" placeholder="اسم، رقم، نوع، ملاحظة…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label></header><main id="res"></main>${nav('#search')}`;
+  const inp=$('#q');setTimeout(()=>inp.focus(),50);let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{q=inp.value;results()},150)};
+  app.onclick=safe(async e=>{const t=e.target;const fb=t.closest('[data-f]');if(fb)return location.hash='#f-'+fb.dataset.f;const pb=t.closest('[data-pp]');if(pb){const [fid,pid]=pb.dataset.pp.split('|');const f=await get('files',fid);if(f)viewer(f,await pagesOf(fid),pid);return}remClicks(t)});
+  await results();
+}
+function hl(s,terms){let h=esc(s);for(const t of terms){if(!t)continue;/* highlight only when exact (non-normalized) */const i=h.toLowerCase().indexOf(esc(t).toLowerCase());if(i>=0)h=h.slice(0,i)+'<mark>'+h.slice(i,i+esc(t).length)+'</mark>'+h.slice(i+esc(t).length)}return h}
+async function results(){
+  const res=$('#res');if(!res)return;
+  const terms=norm(q).split(/\s+/).filter(Boolean);
+  const files=await all('files'),pages=await all('pages'),rems=await all('reminders');
+  const fileById=Object.fromEntries(files.map(f=>[f.id,f]));
+  const match=txt=>{const n=norm(txt);return terms.every(t=>n.includes(t))};
+  if(!terms.length){res.innerHTML=files.length?`<h2>كل الملفات (${files.length})</h2><div class="list">${(await Promise.all(files.sort((a,b)=>a.title.localeCompare(b.title,'ar')).map(fileCard))).join('')}</div>`:'<div class="empty">لسه مفيش ملفات تتبحث فيها</div>';return}
+  const fr=files.filter(f=>match([f.title,f.type,f.number,f.notes].join(' ')));const fid=new Set(fr.map(f=>f.id));
+  const pr=pages.filter(p=>fileById[p.fileId]&&!fr.includes(fileById[p.fileId])&&match(p.name+' '+fileById[p.fileId].title+' '+toLatin(p.text||''))).slice(0,30);
+  const pn=pages.filter(p=>fileById[p.fileId]&&match(p.name+' '+toLatin(p.text||''))&&fr.includes(fileById[p.fileId])).slice(0,30);
+  const rr=rems.filter(r=>!r.done&&match(r.title+' '+(r.notes||'')+' '+(fileById[r.fileId]?.title||'')));
+  const raw=q.trim().split(/\s+/);
+  let h='';
+  if(fr.length)h+=`<h2>ملفات (${fr.length})</h2><div class="list hit">${(await Promise.all(fr.map(fileCard))).join('')}</div>`;
+  const pall=[...pn,...pr];
+  if(pall.length)h+=`<h2>أوراق (${pall.length})</h2><div class="pages hit">${pall.map(p=>`<button class="pg" data-pp="${esc(p.fileId)}|${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${hl(p.name,raw)}</span><span class="note" style="padding-top:0">${esc(fileById[p.fileId].title)}</span></button>`).join('')}</div>`;
+  if(rr.length)h+=`<h2>مواعيد (${rr.length})</h2><div class="list">${rr.map(r=>remRow(r,files)).join('')}</div>`;
+  res.innerHTML=h||`<div class="empty">مفيش نتايج لـ «${esc(q)}»</div>`;
+}
+
+async function vSet(){
+  let est='';try{const e=await navigator.storage.estimate();est=`مستخدم ${(e.usage/1048576).toFixed(1)} ميجا`}catch(e){}
+  let persisted=false;try{persisted=await navigator.storage.persisted()}catch(e){}
+  const nf=(await all('files')).length,np=(await all('pages')).length;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  app.innerHTML=`<header class="top"><h1>الإعدادات</h1><p>${nf} ملف · ${np} ورقة ${est?'· '+est:''}</p></header><main>
+  ${standalone?'':`<div class="section"><b>ثبّت التطبيق على الشاشة الرئيسية</b><p class="note">من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق». على الآيفون من سفاري: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». بعدها يفتح زي أي تطبيق ويشتغل من غير نت.</p>${installEvt?'<button class="btn p" data-inst>تثبيت الآن</button>':''}</div>`}
+  <div class="section"><b>نسخة احتياطية</b><p class="note">كل أوراقك محفوظة على الموبايل ده بس. التطبيق بيجهّز نسخة احتياطية لوحده في الميعاد اللي تختاره، ويظهرلك زرار تبعتها بيه على واتساب. لو الموبايل ضاع أو اتغيّر، افتح الملف ده من «استرجاع نسخة».</p>
+  <div class="row2"><label class="f">النسخة التلقائية<select id="bkf">${[[1,'كل يوم'],[7,'كل أسبوع'],[30,'كل شهر'],[0,'مقفولة']].map(([v,t])=>`<option value="${v}" ${v===BK.freq()?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">رقم الواتساب اللي تتبعتله<input id="bkn" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(BK.num())}"></label></div>
+  <div class="grid2"><button class="btn p" data-exp>${I.send} ابعت نسخة دلوقتي</button><button class="btn" data-imp>استرجاع نسخة</button></div><p class="note">${BK.last()?'آخر نسخة اتبعتت: '+esc(new Date(BK.last()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})):'لسه متعملتش نسخة.'}</p></div>
+  <div class="section"><b>التنبيهات</b><p class="note">${'Notification'in window?(Notification.permission==='granted'?'شغّالة ✓':'مقفولة'):'المتصفح ده مش بيدعم الإشعارات'}. الإشعار بيوصل لما تفتح التطبيق أو وهو شغال في الخلفية. للتنبيه المضمون 100% أضف المواعيد المهمة لتقويم جوجل من شاشة تعديل الميعاد.</p>${'Notification'in window&&Notification.permission!=='granted'?'<button class="btn p" data-notif>تشغيل التنبيهات</button>':''}</div>
+  <div class="section"><b>الخصوصية</b><p class="note">الأوراق مش بتترفع على أي سيرفر، بتفضل على الموبايل ده. ${persisted?'التخزين محمي من المسح التلقائي ✓':''}</p></div>
+  </main>${nav('#set')}`;
+  const bkf=$('#bkf'),bkn=$('#bkn');bkf.onchange=()=>{try{localStorage.setItem('bkFreq',bkf.value)}catch(e){}toast('اتحفظ ✓')};bkn.onchange=()=>{try{localStorage.setItem('bkNum',bkn.value.trim())}catch(e){}toast('اتحفظ الرقم ✓')};
+  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-exp]'))return backupFlow();if(t.closest('[data-imp]')){$('#imp').value='';return $('#imp').click()}if(t.closest('[data-notif]'))return askNotif();if(t.closest('[data-inst]')&&installEvt){installEvt.prompt();installEvt=null}});
+}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
+const BK={num:()=>{try{return localStorage.getItem('bkNum')||''}catch(e){return ''}},freq:()=>{try{const v=localStorage.getItem('bkFreq');return v===null?7:+v}catch(e){return 7}},last:()=>{try{return +localStorage.getItem('lastBackup')||0}catch(e){return 0}},dirty:()=>{try{return +localStorage.getItem('dirtyAt')||0}catch(e){return 0}}};
+const waIntl=n=>{let d=toLatin(n).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d};
+const backupDue=()=>{const f=BK.freq();return !!f&&BK.dirty()>BK.last()&&Date.now()-BK.last()>=f*864e5-36e5};
+let bkReady=null,bkBuilding=null;
+function buildBackup(){if(bkReady&&bkReady.at>=BK.dirty())return Promise.resolve(bkReady.file);if(bkBuilding)return bkBuilding;
+  bkBuilding=(async()=>{const at=Date.now();const pages=[];for(const p of await all('pages')){const{thumb,...rest}=p;pages.push({...rest,blob:await b64(p.blob)})}const data={app:'zakkarny',v:1,at,files:await all('files'),reminders:await all('reminders'),pages};const d=new Date();const file=new File([JSON.stringify(data)],`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.txt`,{type:'text/plain'});bkReady={file,at};return file})().finally(()=>{bkBuilding=null});return bkBuilding}
+async function sendBackup(file){const num=BK.num();const ok=await shareFiles([file],'نسخة احتياطية من ذكّرني'+(num?' – ابعتها لـ '+num:''),num?waIntl(num):'');if(ok){try{localStorage.setItem('lastBackup',Date.now())}catch(e){}toast('تمام ✓ النسخة اتبعتت');if(location.hash==='#set'||!location.hash||location.hash==='#')render()}}
+async function backupFlow(){
+  if(bkReady&&bkReady.at>=BK.dirty())return sendBackup(bkReady.file);
+  const done=busy('بيجهز النسخة…');let file;try{file=await buildBackup()}finally{done()}
+  /* share needs a fresh tap after a long build */
+  sheet(`<h3>النسخة الاحتياطية جاهزة</h3><p class="note">حجمها ${(file.size/1048576).toFixed(1)} ميجا. هتظهر قائمة المشاركة، اختار واتساب${BK.num()?' وبعدين الرقم '+esc(BK.num()):''}.</p><div class="acts"><button class="btn wa" data-go>${I.send} ابعتها على واتساب</button></div>`,(s,c)=>s.querySelector('[data-go]').onclick=safe(async()=>{c();await sendBackup(file)}))}
+function dataUrlToBlob(u){const i=u.indexOf(',');const meta=u.slice(5,i);const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:meta.split(';')[0]||'image/jpeg'})}
+async function makeThumb(blob){const c=await loadImage(blob);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return toBlob(t,.7)}
+$('#imp').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;const done=busy('بيسترجع…');try{let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('الملف مش سليم')}if(d.app!=='zakkarny')throw new Error('الملف ده مش نسخة من ذكّرني');for(const x of d.files||[])await put('files',x,true);for(const x of d.reminders||[])await put('reminders',x,true);for(const p of d.pages||[]){p.blob=dataUrlToBlob(p.blob);p.thumb=p.thumb?dataUrlToBlob(p.thumb):await makeThumb(p.blob);await put('pages',p,true)}done();toast(`اترجّع ${(d.files||[]).length} ملف و ${(d.pages||[]).length} ورقة ✓`);location.hash='#';render()}catch(err){done();toast('مش قادر أسترجع: '+err.message)}});
+
+/* ========== router ========== */
+let rendering=0;
+async function render(){const my=++rendering;const h=location.hash||'#';try{
+  if(h.startsWith('#f-'))await vFile(h.slice(3));
+  else if(h==='#search')await vSearch();
+  else if(h==='#rem')await vRem();
+  else if(h==='#set')await vSet();
+  else await vHome();
+  if(my===rendering)updateBadge();
+}catch(e){console.error(e);app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">حصلت مشكلة في العرض: ${esc(e.message||e)}</div><button class="btn p" style="margin-top:12px" onclick="location.hash='#';location.reload()">إعادة التحميل</button></main>`}}
+let lastHash=location.hash;
+window.addEventListener('hashchange',()=>{if(location.hash!==lastHash){lastHash=location.hash;window.scrollTo(0,0);render()}});
+let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+window.addEventListener('error',e=>console.error(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>console.error(e.reason));
+
+(async()=>{
+  try{await openDB()}catch(e){app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">المتصفح ده مش سامح بحفظ البيانات (ممكن يكون وضع التصفح الخفي). افتح التطبيق في كروم أو سفاري عادي.</div></main>`;return}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  await render();
+  if('serviceWorker'in navigator&&/^https:|^http:\/\/(localhost|127\.)/.test(location.href)){try{swReg=await navigator.serviceWorker.register('sw.js');try{if(swReg.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted')await swReg.periodicSync.register('check-reminders',{minInterval:6*36e5})}catch(e){}}catch(e){console.warn('sw',e)}}
+  checkDue();setInterval(checkDue,60000);setTimeout(runOcrQueue,1500);
+  try{if(backupDue()&&(await all('files')).length&&localStorage.getItem('bkNotified')!==todayStr()){await notify('ذكّرني','النسخة الاحتياطية جاهزة، افتح التطبيق وابعتها على واتساب','backup');localStorage.setItem('bkNotified',todayStr())}}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDue();if(!location.hash.startsWith('#f-')&&location.hash!=='#search')render()}});
+})();
+window.__z={makePdf,filterCanvas,advance,norm};
+}
+</script>
+</body>
+</html>
