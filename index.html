@@ -125,6 +125,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
+const APP_VER='1.5';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -280,8 +281,8 @@ async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){a
 async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
   try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==3));if(!p)break;
     try{const w=await getWorker();const o=await ocrBest(w,p.blob);p.text=o.text.replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done';p.ocrv=3;if(o.deg){const fixed=await rotateStored(p.blob,o.deg);p.blob=fixed.blob;p.thumb=fixed.thumb;p.w=fixed.w;p.h=fixed.h;p.rotFix=o.deg}}
-    catch(e){console.warn('ocr',e);p.ocr='fail';ocrWorker=null}
-    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;if(p.rotFix){cur.blob=p.blob;cur.thumb=p.thumb;cur.w=p.w;cur.h=p.h;dropUrl(cur.id)}await put('pages',cur,true);
+    catch(e){console.warn('ocr',e);p.ocr='fail';p.ocrErr=String(e&&e.message||e).slice(0,200);try{ocrWorker&&ocrWorker.terminate()}catch(_){}ocrWorker=null}
+    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;cur.ocrErr=p.ocrErr||'';if(p.rotFix){cur.blob=p.blob;cur.thumb=p.thumb;cur.w=p.w;cur.h=p.h;dropUrl(cur.id)}await put('pages',cur,true);
     if(cur.ocr==='done')await applyExtract(cur);
     if(location.hash==='#f-'+cur.fileId)render()}}
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
@@ -364,7 +365,7 @@ async function vFile(id){
   <div style="margin-top:10px"><button class="btn wa" style="width:100%;min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button></div>
   ${expBadge(f)?`<div style="margin-top:10px">${expBadge(f)}</div>`:''}
   ${sumCard(f,ps)}
-  <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
+  <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==3)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
   <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
   <h2>البيانات</h2><div class="meta"><div><span>النوع</span><b>${esc(f.type||'—')}</b></div>${f.number?`<div><span>الرقم</span><b>${esc(f.number)}</b></div>`:''}${f.expiry?`<div><span>تاريخ الانتهاء</span><b>${esc(fmtDate(f.expiry))}</b></div>`:''}${f.notes?`<div><span>ملاحظات</span><b>${esc(f.notes)}</b></div>`:''}<div><span>آخر تعديل</span><b>${esc(new Date(f.updated||f.created).toLocaleDateString('ar-EG'))}</b></div></div>
   <div class="grid2" style="margin-top:12px"><button class="btn" data-edit>تعديل البيانات</button><button class="btn d" data-delf>حذف الملف</button></div>
@@ -379,14 +380,15 @@ async function vFile(id){
     const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('اتنسخ ✓')}catch(_){toast(cp.dataset.copy)}return}
     const se=t.closest('[data-setexp]');if(se)return confirmExp(f.id,se.dataset.setexp);
     const sn=t.closest('[data-setnum]');if(sn){f.number=sn.dataset.setnum;await put('files',f);toast('اتحفظ كرقم الملف ✓');return render()}
-    if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
+    if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';x.ocrErr='';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
     const st_=t.closest('[data-settext]');if(st_){const p=ps.find(x=>x.id===st_.dataset.settext);return showText(p)}
     if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');location.hash='#'}return}
     remClicks(t);
   });
 }
 
-function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending');const s=summaryOf(ps);
+function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==3));const failed=ps.filter(p=>p.ocr==='fail');
+  if(failed.length&&!pending)return `<h2>ملخص البيانات</h2><div class="section"><p class="note">القراءة التلقائية ما اشتغلتش على الموبايل ده (نسخة ${APP_VER}). السبب: <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;const s=summaryOf(ps);
   const expSug=s.dates.filter(d=>d.exp&&d.date!==f.expiry);
   if(!s.fields.length&&!s.dates.length)return `<h2>ملخص البيانات</h2><div class="section"><p class="note">${pending?'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.':'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
   return `<h2>ملخص البيانات</h2><div class="meta">${s.fields.map(x=>`<div><span>${esc(x.label)}</span><b><button class="btn s" data-copy="${esc(x.value)}" style="direction:ltr" aria-label="نسخ">${esc(x.value)}</button>${f.number===x.value?'':` <button class="btn s" data-setnum="${esc(x.value)}">اعتمده</button>`}</b></div>`).join('')}
@@ -513,10 +515,11 @@ async function vSet(){
   <div class="row2"><label class="f">النسخة التلقائية<select id="bkf">${[[1,'كل يوم'],[7,'كل أسبوع'],[30,'كل شهر'],[0,'مقفولة']].map(([v,t])=>`<option value="${v}" ${v===BK.freq()?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">رقم الواتساب اللي تتبعتله<input id="bkn" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(BK.num())}"></label></div>
   <div class="grid2"><button class="btn p" data-exp>${I.send} ابعت نسخة دلوقتي</button><button class="btn" data-imp>استرجاع نسخة</button></div><p class="note">${BK.last()?'آخر نسخة اتبعتت: '+esc(new Date(BK.last()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})):'لسه متعملتش نسخة.'}</p></div>
   <div class="section"><b>التنبيهات</b><p class="note">${'Notification'in window?(Notification.permission==='granted'?'شغّالة ✓':'مقفولة'):'المتصفح ده مش بيدعم الإشعارات'}. الإشعار بيوصل لما تفتح التطبيق أو وهو شغال في الخلفية. للتنبيه المضمون 100% أضف المواعيد المهمة لتقويم جوجل من شاشة تعديل الميعاد.</p>${'Notification'in window&&Notification.permission!=='granted'?'<button class="btn p" data-notif>تشغيل التنبيهات</button>':''}</div>
+  <div class="section"><b>نسخة التطبيق ${APP_VER}</b><p class="note">لو اتقالك إن فيه تحديث، دوس هنا عشان يتحمّل على طول. أوراقك مش هتتمسح.</p><button class="btn" data-upd>تحديث التطبيق</button></div>
   <div class="section"><b>الخصوصية</b><p class="note">الأوراق مش بتترفع على أي سيرفر، بتفضل على الموبايل ده. ${persisted?'التخزين محمي من المسح التلقائي ✓':''}</p></div>
   </main>${nav('#set')}`;
   const bkf=$('#bkf'),bkn=$('#bkn');bkf.onchange=()=>{try{localStorage.setItem('bkFreq',bkf.value)}catch(e){}toast('اتحفظ ✓')};bkn.onchange=()=>{try{localStorage.setItem('bkNum',bkn.value.trim())}catch(e){}toast('اتحفظ الرقم ✓')};
-  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-exp]'))return backupFlow();if(t.closest('[data-imp]')){$('#imp').value='';return $('#imp').click()}if(t.closest('[data-notif]'))return askNotif();if(t.closest('[data-inst]')&&installEvt){installEvt.prompt();installEvt=null}});
+  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-exp]'))return backupFlow();if(t.closest('[data-imp]')){$('#imp').value='';return $('#imp').click()}if(t.closest('[data-upd]'))return hardUpdate();if(t.closest('[data-notif]'))return askNotif();if(t.closest('[data-inst]')&&installEvt){installEvt.prompt();installEvt=null}});
 }
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
 const BK={num:()=>{try{return localStorage.getItem('bkNum')||''}catch(e){return ''}},freq:()=>{try{const v=localStorage.getItem('bkFreq');return v===null?7:+v}catch(e){return 7}},last:()=>{try{return +localStorage.getItem('lastBackup')||0}catch(e){return 0}},dirty:()=>{try{return +localStorage.getItem('dirtyAt')||0}catch(e){return 0}}};
@@ -547,6 +550,7 @@ async function render(){const my=++rendering;const h=location.hash||'#';try{
 }catch(e){console.error(e);app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">حصلت مشكلة في العرض: ${esc(e.message||e)}</div><button class="btn p" style="margin-top:12px" onclick="location.hash='#';location.reload()">إعادة التحميل</button></main>`}}
 let lastHash=location.hash;
 window.addEventListener('hashchange',()=>{if(location.hash!==lastHash){lastHash=location.hash;window.scrollTo(0,0);render()}});
+async function hardUpdate(){const done=busy('بيحدّث…');try{if('serviceWorker'in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())if(k!=='zakkarny-ocr')await caches.delete(k)}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+'#set')}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 window.addEventListener('error',e=>console.error(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>console.error(e.reason));
@@ -555,7 +559,7 @@ window.addEventListener('unhandledrejection',e=>console.error(e.reason));
   try{await openDB()}catch(e){app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">المتصفح ده مش سامح بحفظ البيانات (ممكن يكون وضع التصفح الخفي). افتح التطبيق في كروم أو سفاري عادي.</div></main>`;return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   await render();
-  if('serviceWorker'in navigator&&/^https:|^http:\/\/(localhost|127\.)/.test(location.href)){try{swReg=await navigator.serviceWorker.register('sw.js');try{if(swReg.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted')await swReg.periodicSync.register('check-reminders',{minInterval:6*36e5})}catch(e){}}catch(e){console.warn('sw',e)}}
+  if('serviceWorker'in navigator&&/^https:|^http:\/\/(localhost|127\.)/.test(location.href)){try{swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});try{swReg.update()}catch(e){}try{if(swReg.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted')await swReg.periodicSync.register('check-reminders',{minInterval:6*36e5})}catch(e){}}catch(e){console.warn('sw',e)}}
   checkDue();setInterval(checkDue,60000);setTimeout(runOcrQueue,1500);
   try{if(backupDue()&&(await all('files')).length&&localStorage.getItem('bkNotified')!==todayStr()){await notify('ذكّرني','النسخة الاحتياطية جاهزة، افتح التطبيق وابعتها على واتساب','backup');localStorage.setItem('bkNotified',todayStr())}}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDue();if(!location.hash.startsWith('#f-')&&location.hash!=='#search')render()}});
