@@ -125,7 +125,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='1.6';
+const APP_VER='1.7';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -187,6 +187,19 @@ function advance(r){const d=parseDate(r.date,'00:00');if(r.repeat==='monthly'){c
 async function activeRems(){const a=(await all('reminders')).filter(r=>!r.done);a.sort((x,y)=>parseDate(x.date,x.time)-parseDate(y.date,y.time));return a}
 const remState=r=>{const n=dayDiff(r.date);const due=parseDate(r.date,r.time)<=new Date();return due||n<0?'late':n<=(Math.max(+r.before||0,3))?'soon':''};
 function gcal(r,fileTitle){const s=parseDate(r.date,r.time),e=new Date(s.getTime()+30*6e4);const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';let tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(_){}let u=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.title)}&dates=${f(s)}/${f(e)}&ctz=${encodeURIComponent(tz)}&details=${encodeURIComponent((r.notes||'')+(fileTitle?'\nالملف: '+fileTitle:''))}`;if(r.repeat==='yearly')u+='&recur='+encodeURIComponent('RRULE:FREQ=YEARLY');if(r.repeat==='monthly')u+='&recur='+encodeURIComponent('RRULE:FREQ=MONTHLY');return u}
+function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n')}
+function buildIcs(rems,files){const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';const now=new Date();const st=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'00Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//zakkarny//ar','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for(const r of rems){const s0=parseDate(r.date,r.time),e0=new Date(s0.getTime()+30*6e4);const ft=(files||[]).find(x=>x.id===r.fileId);
+    L.push('BEGIN:VEVENT','UID:'+r.id+'-'+r.date+'@zakkarny','DTSTAMP:'+st,'DTSTART:'+f(s0),'DTEND:'+f(e0),'SUMMARY:'+icsEsc(r.title),'DESCRIPTION:'+icsEsc((r.notes||'')+(ft?' – الملف: '+ft.title:'')+' (من تطبيق ذكّرني)'));
+    if(r.repeat==='yearly')L.push('RRULE:FREQ=YEARLY');if(r.repeat==='monthly')L.push('RRULE:FREQ=MONTHLY');
+    const b=+r.before||0;if(b)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r.title),'TRIGGER:-P'+b+'D','END:VALARM');
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT')}
+  L.push('END:VCALENDAR');const enc=new TextEncoder();const fold=l=>{if(enc.encode(l).length<=73)return l;let out='',cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}return out+cur};return L.map(fold).join('\r\n')}
+async function toCalendar(rems){if(!rems.length){toast('مفيش مواعيد');return}const files=await all('files');const name=rems.length===1?safeName(rems[0].title)+'.ics':'مواعيد-ذكرني.ics';const file=new File([buildIcs(rems,files)],name,{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+  for(const r of rems){r.cal=r.date;await put('reminders',r,true)}
+  sheet(`<h3>خطوة أخيرة: افتح الملف</h3><p class="note">اتنزّل ملف <b dir="ltr">${esc(name)}</b>. افتحه من إشعار التنزيل أو من «الملفات ← التنزيلات»، واختار <b>التقويم</b> واضغط حفظ/استيراد. بعدها التقويم هيرنّ في معاد كل تنبيه حتى لو التطبيق مقفول أو النت فاصل.</p><div class="acts"><button class="btn p" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();render()})}
 let swReg=null;
 async function notify(title,body,tag){try{if(!('Notification'in window)||Notification.permission!=='granted')return false;const o={body,tag,dir:'rtl',lang:'ar',icon:'icon-192.png',badge:'icon-192.png'};if(swReg)await swReg.showNotification(title,o);else new Notification(title,o);return true}catch(e){return false}}
 async function checkDue(){if(!db)return;try{const now=Date.now();for(const r of await activeRems()){const at=parseDate(r.date,r.time).getTime()-(+r.before||0)*864e5;if(now>=at&&r.notified!==r.date){const n=dayDiff(r.date);await notify('ذكّرني: '+r.title,(n<=0?'الميعاد '+relDay(n):'الميعاد '+relDay(n)+' – '+fmtDate(r.date)),r.id);r.notified=r.date;await put('reminders',r,true)}}updateBadge()}catch(e){console.error(e)}}
@@ -486,7 +499,8 @@ async function editRem(r){
   <label class="f">مرتبط بملف<select id="rf"><option value="">بدون</option>${files.map(f=>`<option value="${esc(f.id)}" ${f.id===r.fileId?'selected':''}>${esc(f.title)}</option>`).join('')}</select></label>
   <label class="f">ملاحظات<textarea id="rn">${esc(r.notes)}</textarea></label>
   <div class="acts"><button class="btn p" data-ok>حفظ</button>${isNew?'<button class="btn" data-no>إلغاء</button>':'<button class="btn d" data-del>حذف</button>'}</div>
-  ${isNew?'':`<a class="btn" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="${esc(gcal(r,(files.find(f=>f.id===r.fileId)||{}).title))}">${I.cal} أضفه لتقويم جوجل (منبّه أكيد)</a>`}`,(s,close)=>{
+  ${isNew?'':`<button class="btn p" style="width:100%;margin-top:10px" data-ics>${I.cal} أضفه لتقويم الموبايل (بيرنّ والتطبيق مقفول)</button><a class="btn" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="${esc(gcal(r,(files.find(f=>f.id===r.fileId)||{}).title))}">أو لتقويم جوجل</a>`}`,(s,close)=>{
+    s.querySelector('[data-ics]')?.addEventListener('click',safe(async()=>{close();await toCalendar([r])}));
     const rt=s.querySelector('#rt');if(isNew&&!r.title)setTimeout(()=>rt.focus(),250);
     s.querySelector('[data-no]')?.addEventListener('click',close);
     s.querySelector('[data-del]')?.addEventListener('click',safe(async()=>{close();if(await ask('تحذف الميعاد ده؟')){await del('reminders',r.id);render()}}));
@@ -494,7 +508,7 @@ async function editRem(r){
       const changed=date!==r.date||s.querySelector('#rh').value!==r.time||+s.querySelector('#rb').value!==+r.before;
       Object.assign(r,{id:r.id||uid(),title,date,time:s.querySelector('#rh').value||'09:00',repeat:s.querySelector('#rp').value,before:+s.querySelector('#rb').value,fileId:s.querySelector('#rf').value,notes:s.querySelector('#rn').value.trim(),done:false});if(changed)r.notified=null;
       await put('reminders',r);close();render();
-      if(isNew){if('Notification'in window&&Notification.permission==='default')askNotif();else toast('اتحفظ ✓','أضفه لتقويم جوجل',()=>{const a=document.createElement('a');a.href=gcal(r);a.target='_blank';a.rel='noopener';a.click()})}checkDue()});
+      if(isNew){if('Notification'in window&&Notification.permission==='default')askNotif();else toast('اتحفظ ✓','ضيفه للتقويم',()=>toCalendar([r]))}checkDue()});
   });
 }
 async function askNotif(){try{const p=await Notification.requestPermission();toast(p==='granted'?'التنبيهات اشتغلت ✓':'التنبيهات مقفولة، تقدر تفتحها من إعدادات المتصفح');if(p==='granted')checkDue()}catch(e){}}
@@ -505,11 +519,12 @@ async function vRem(){
   const doneList=(await all('reminders')).filter(r=>r.done).slice(-10).reverse();
   app.innerHTML=`<header class="top"><h1>المواعيد</h1><p>جلسات، تجديدات، وأي ميعاد مهم</p></header><main>
   ${'Notification'in window&&Notification.permission!=='granted'?`<div class="section"><b>شغّل التنبيهات</b><p class="note">عشان يوصلك إشعار على الموبايل وقت الميعاد. للتنبيه الأكيد حتى لو التطبيق مقفول، دوس على أي ميعاد واختار «أضفه لتقويم جوجل».</p><button class="btn p" data-notif>${I.bell} تشغيل التنبيهات</button></div>`:''}
+  ${(()=>{const n=a.filter(r=>r.cal!==r.date).length;return n?`<div class="section" style="border-color:var(--pri)"><b>${n===1?'ميعاد واحد':n+' مواعيد'} لسه مش في تقويم الموبايل</b><p class="note">ضيفهم للتقويم عشان يرنّوا في وقتهم حتى لو التطبيق مقفول.</p><button class="btn p" data-allcal>${I.cal} ضيفهم كلهم للتقويم</button></div>`:''})()}
   ${late.length?`<h2 style="color:var(--red)">فات ميعادها أو النهارده</h2><div class="list">${late.map(r=>remRow(r,files)).join('')}</div>`:''}
   <h2>الجاية</h2>${rest.length?`<div class="list">${rest.map(r=>remRow(r,files)).join('')}</div>`:`<div class="empty">${I.bell.replace('<svg','<svg style="width:48px;height:48px"')}<p>مفيش مواعيد جاية.</p></div>`}
   ${doneList.length?`<h2>اتعملت مؤخراً</h2><div class="list">${doneList.map(r=>`<div class="rem" style="opacity:.6"><div class="t"><b>${esc(r.title)}</b><small>${esc(fmtDate(r.date))}</small></div><div class="acts"><button class="btn s" data-undo="${esc(r.id)}">رجّعه</button></div></div>`).join('')}</div>`:''}
   </main><button class="fab" data-add>${I.plus} ميعاد جديد</button>${nav('#rem')}`;
-  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-add]'))return editRem({});if(t.closest('[data-notif]'))return askNotif();const u=t.closest('[data-undo]');if(u){const r=await get('reminders',u.dataset.undo);r.done=false;await put('reminders',r);return render()}remClicks(t)});
+  app.onclick=safe(async e=>{const t=e.target;if(t.closest('[data-add]'))return editRem({});if(t.closest('[data-allcal]'))return toCalendar(a.filter(r=>r.cal!==r.date));if(t.closest('[data-notif]'))return askNotif();const u=t.closest('[data-undo]');if(u){const r=await get('reminders',u.dataset.undo);r.done=false;await put('reminders',r);return render()}remClicks(t)});
 }
 
 let q='';
