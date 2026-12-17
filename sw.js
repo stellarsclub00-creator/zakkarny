@@ -1,4 +1,4 @@
-const V='zakkarny-v7';
+const V='zakkarny-v8';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='zakkarny-ocr').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -10,7 +10,12 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open('zakkarny-ocr').then(async c=>{const hit=await c.match(r);if(hit)return hit;const res=await fetch(r);if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}));return}
   if(u.origin!==location.origin)return;
   // app shell: network-first so updates arrive, cache when offline
-  e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(h=>h||caches.match('index.html'))));
+  // app shell: fresh from network, but never wait more than 3 s when a cached copy exists
+  e.respondWith((async()=>{const cached=await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await caches.match('index.html'):null);
+    const net=fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res});
+    if(!cached)return net.catch(()=>caches.match('index.html'));
+    e.waitUntil(net.catch(()=>{}));
+    return Promise.race([net.catch(()=>cached),new Promise(ok=>setTimeout(()=>ok(cached),3000))])})());
 });
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window'}).then(cs=>{for(const c of cs){if('focus'in c)return c.focus()}return self.clients.openWindow(e.notification.tag==='backup'?'./':'./#rem')}))});
 // Background check (Chrome, installed app): reminders due

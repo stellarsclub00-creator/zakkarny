@@ -27,7 +27,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .top{background:var(--pri);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px;position:relative}
-.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700}
+.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}
 .top p{margin:4px 0 0;opacity:.85;font-size:14px}
 .top .row{display:flex;align-items:center;gap:10px}
 .top .back{background:rgba(255,255,255,.15);border:0;color:#fff;width:44px;height:44px;border-radius:12px;font-size:22px;flex:none}
@@ -42,7 +42,7 @@ h2{font-size:18px;margin:18px 2px 10px}
 .fc{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;width:100%;text-align:start}
 .th{width:64px;height:76px;border-radius:10px;background:var(--pri2);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--pri);font-weight:700;font-size:13px}
 .th img{width:100%;height:100%;object-fit:cover}
-.fc b{display:block;font-size:17px;line-height:1.3}
+.fc b{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}.rem b,.meta b,.pg span,.sheet h3{overflow-wrap:anywhere}
 .fc small{color:var(--mute);font-size:14px;display:block}
 .badge{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);margin-top:4px}
 .badge.warn{background:#fdecd9;color:#8a4b0c}.badge.bad{background:#fde3e0;color:#9b1c10}
@@ -125,7 +125,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='1.7';
+const APP_VER='1.8';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -162,7 +162,14 @@ const BEFORE={0:'في نفس اليوم',1:'قبلها بيوم',3:'قبلها �
 
 function toast(msg,btn,fn,ms=3200){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>`+(btn?`<button>${esc(btn)}</button>`:'');if(btn)t.querySelector('button').onclick=()=>{t.remove();fn()};document.body.append(t);setTimeout(()=>t.remove(),btn?6000:ms)}
 function busy(msg){const b=document.createElement('div');b.className='busy';b.innerHTML=`<div>${esc(msg)}</div>`;document.body.append(b);return()=>b.remove()}
-function sheet(html,onMount){const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;const close=()=>{bg.remove();window.removeEventListener('popstate',close)};bg.onclick=e=>{if(e.target===bg)close()};document.body.append(bg);if(onMount)onMount(bg.querySelector('.sheet'),close);return close}
+let layerN=0,backPending=null,ignorePop=0,popIgnored=false;
+window.addEventListener('popstate',()=>{if(ignorePop>0){ignorePop--;popIgnored=true}else popIgnored=false});
+function pushLayer(onClose){const lvl=++layerN;try{history.pushState({lvl},'')}catch(e){}let done=false;
+  const onPop=()=>{if(done||popIgnored)return;if(((history.state&&history.state.lvl)||0)<lvl){done=true;window.removeEventListener('popstate',onPop);layerN=lvl-1;onClose()}};
+  window.addEventListener('popstate',onPop);
+  return()=>{if(done)return;done=true;window.removeEventListener('popstate',onPop);layerN=lvl-1;onClose();if(history.state&&history.state.lvl===lvl){ignorePop++;backPending=new Promise(r=>{const h=()=>{window.removeEventListener('popstate',h);r()};window.addEventListener('popstate',h);setTimeout(r,600)}).then(()=>{backPending=null});history.back()}}}
+function go(h){const doIt=()=>{if(location.hash!==h)location.hash=h;else render()};if(backPending)backPending.then(doIt);else doIt()}
+function sheet(html,onMount){const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML=`<div class="sheet" role="dialog">${html}</div>`;const close=pushLayer(()=>bg.remove());bg.onclick=e=>{if(e.target===bg)close()};document.body.append(bg);if(onMount)onMount(bg.querySelector('.sheet'),close);return close}
 function ask(msg,yes='حذف',danger=true){return new Promise(r=>{sheet(`<h3>${esc(msg)}</h3><div class="acts"><button class="btn ${danger?'d':'p'}" data-y>${esc(yes)}</button><button class="btn" data-n>إلغاء</button></div>`,(s,close)=>{s.querySelector('[data-y]').onclick=()=>{close();r(true)};s.querySelector('[data-n]').onclick=()=>{close();r(false)}})})}
 const safe=fn=>async(...a)=>{try{return await fn(...a)}catch(e){console.error(e);toast('حصلت مشكلة: '+(e&&e.message||e))}};
 
@@ -238,7 +245,7 @@ async function openEditor(file){
   crop.querySelectorAll('i').forEach(h=>{h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const c=+h.dataset.c;const box=cv.getBoundingClientRect();const mv=ev=>{let px=(ev.clientX-box.left)/scale,py=(ev.clientY-box.top)/scale;px=Math.max(0,Math.min(src.width,px));py=Math.max(0,Math.min(src.height,py));let x1=rect.x,y1=rect.y,x2=rect.x+rect.w,y2=rect.y+rect.h;const min=40/scale;if(c===0||c===3)x1=Math.min(px,x2-min);else x2=Math.max(px,x1+min);if(c===0||c===1)y1=Math.min(py,y2-min);else y2=Math.max(py,y1+min);rect={x:x1,y:y1,w:x2-x1,h:y2-y1};place()};const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}});
   ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
   const ro=new ResizeObserver(()=>draw());ro.observe(stage);
-  const close=()=>{ro.disconnect();ov.remove()};
+  const close=pushLayer(()=>{ro.disconnect();ov.remove()});
   let saving=false;
   async function save(){if(saving)return;saving=true;const done=busy('بيحفظ…');try{const out=await renderOut(src,{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.w),h:Math.round(rect.h)},mode);const name=ov.querySelector('.nm').value.trim()||('ورقة '+(count+1));await put('pages',{id:uid(),fileId:scanCtx.fileId,name,...out,order:Date.now(),created:Date.now(),ocr:'pending'});setTimeout(runOcrQueue,300);const f=await get('files',scanCtx.fileId);if(f){f.updated=Date.now();await put('files',f)}done();close();return true}catch(e){done();saving=false;toast('ما اتحفظتش: '+(e.message||e)+' – حاول تاني');return false}}
   ov.onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
@@ -253,6 +260,8 @@ async function openEditor(file){
 
 /* ========== OCR: read the paper, pull out numbers and dates ========== */
 const toLatin=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+/* OCR often reads ٢ as ٣: a year far in the future is tried with 3→2 before it is dropped */
+function plausibleYear(y){const cy=new Date().getFullYear();if(y<=cy+10)return y;const s=String(y);const opts=[];for(let m=1;m<16;m++){let t='';for(let i=0;i<4;i++)t+=(m>>i&1)&&s[i]==='3'?'2':s[i];if(t!==s)opts.push(+t)}const ok=opts.filter(v=>v>=cy-30&&v<=cy+10).sort((a,b)=>Math.abs(a-cy)-Math.abs(b-cy));return ok.length?ok[0]:null}
 function extract(raw){
   const t=toLatin(raw).replace(/[‎‏‪-‮]/g,'');
   const n=norm(t);
@@ -264,6 +273,7 @@ function extract(raw){
     if(y<1950||y>2100||mo<1||mo>12||d<1||d>31)continue;const iso=y+'-'+pad(mo)+'-'+pad(d);
     const before=norm(t.slice(Math.max(0,m.index-45),m.index));
     const isExp=/انتها|ينتهي|تنتهي|سار|صالح|حتي|نهايه|تجديد|expir|valid|until/.test(before);
+    const fixed=plausibleYear(y);if(fixed===null)continue;if(fixed!==y){const iso2=fixed+'-'+pad(mo)+'-'+pad(d);if(!dates.some(x=>x.date===iso2))dates.push({date:iso2,exp:isExp,guess:true});continue}
     if(!dates.some(x=>x.date===iso))dates.push({date:iso,exp:isExp});else if(isExp)dates.find(x=>x.date===iso).exp=true}
   {const ym=/(?<![\d\/\-.])(\d{4})\s*[\/\-.]\s*(\d{1,2})(?!\s*[\/\-.]\s*\d)|(?<![\d\/\-.])(\d{1,2})\s*[\/\-.]\s*(\d{4})(?!\s*[\/\-.]\s*\d)/g;let q;while((q=ym.exec(t))){const y=+(q[1]||q[4]),mo=+(q[2]||q[3]);if(y<1990||y>2100||mo<1||mo>12)continue;const before=norm(t.slice(Math.max(0,q.index-45),q.index));if(!/سار|صالح|حتي|انتها|ينتهي|تنتهي/.test(before))continue;const last=new Date(y,mo,0).getDate();const iso=y+'-'+pad(mo)+'-'+pad(last);if(!dates.some(x=>x.date===iso))dates.push({date:iso,exp:true})}}
   /* numbers (digits joined across stray spaces) */
@@ -281,32 +291,34 @@ function extract(raw){
   {const runs=j.match(/(?<![\d\/\-])\d{6,}(?![\d\/\-])/g)||[];let c2=0;for(const r of runs){if(c2>=5)break;if(!seen.has(r)){add('رقم في الورقة',r);c2++}}}
   return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}
 }
-let ocrWorker=null,ocrBusy=false,ocrIdle=null;
+let ocrWorker=null,ocrBusy=false,ocrIdle=null,ocrOffline=false;
+window.addEventListener('online',()=>{ocrOffline=false;setTimeout(runOcrQueue,1500)});
 function rotN(c,deg){for(let k=0;k<deg/90;k++)c=rotate(c);return c}
 function ocrCanvas(src,deg){const c=rotN(src,deg);const k=Math.min(2.5,2600/Math.max(c.width,c.height));if(Math.abs(k-1)<.05)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o}
 const ocrScore=r=>{const t=r.data.text||'';const n=(t.match(/[\u0621-\u064A\u0660-\u0669\u06F0-\u06F9A-Za-z0-9]/g)||[]).length;return (r.data.confidence||0)*Math.min(1,n/60)};
 async function ocrBest(w,blob){const src=await loadImage(blob);let best=null;
-  for(const deg of [0,90,270,180]){const r=await w.recognize(ocrCanvas(src,deg));const sc=ocrScore(r);if(!best||sc>best.sc)best={sc,deg,text:r.data.text||''};if(deg===0&&r.data.confidence>=65&&sc>=50)break;if(best.sc>=60&&deg!==0)break}
+  let s0=0;for(const deg of [0,90,270,180]){const r=await w.recognize(ocrCanvas(src,deg));const sc=ocrScore(r);if(deg===0)s0=sc;if(!best||sc>best.sc)best={sc,deg,text:r.data.text||''};if(deg===0&&r.data.confidence>=65&&sc>=50)break;if(best.sc>=60&&deg!==0)break}
+  if(best.deg&&!(best.sc>=25&&best.sc>s0*1.3+3))best.deg=0;
   return best}
 async function rotateStored(blob,deg){const c=rotN(await loadImage(blob),deg);const b=await toBlob(c,.85);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{blob:b,thumb:await toBlob(t,.7),w:c.width,h:c.height}}
 async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
   ocrWorker=await Tesseract.createWorker(['Arabic'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
 async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
-  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==3));if(!p)break;
+  ocrOffline=false;try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==3));if(!p)break;
     try{const w=await getWorker();const o=await ocrBest(w,p.blob);p.text=o.text.replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done';p.ocrv=3;if(o.deg){const fixed=await rotateStored(p.blob,o.deg);p.blob=fixed.blob;p.thumb=fixed.thumb;p.w=fixed.w;p.h=fixed.h;p.rotFix=o.deg}}
-    catch(e){console.warn('ocr',e);p.ocr='fail';p.ocrErr=String(e&&e.message||e).slice(0,200);try{ocrWorker&&ocrWorker.terminate()}catch(_){}ocrWorker=null}
+    catch(e){console.warn('ocr',e);if(!navigator.onLine||/load|fetch|network/i.test(String(e&&e.message||e))){try{ocrWorker&&ocrWorker.terminate()}catch(_){}ocrWorker=null;ocrOffline=true;break}p.ocr='fail';p.ocrErr=String(e&&e.message||e).slice(0,200);try{ocrWorker&&ocrWorker.terminate()}catch(_){}ocrWorker=null}
     const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;cur.ocrErr=p.ocrErr||'';if(p.rotFix){cur.blob=p.blob;cur.thumb=p.thumb;cur.w=p.w;cur.h=p.h;dropUrl(cur.id)}await put('pages',cur,true);
     if(cur.ocr==='done')await applyExtract(cur);
     if(location.hash==='#f-'+cur.fileId)render()}}
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
 async function applyExtract(p){const f=await get('files',p.fileId);if(!f)return;migrate(f);const ex=extract(p.text);const fs=fieldsOf(f.type);const d=f.data;f.auto=f.auto||{};const filled=[];
   const set=(k,v)=>{if(!fs.some(x=>x.k===k)||d[k]||!v)return;d[k]=v;f.auto[k]=v;filled.push(fs.find(x=>x.k===k).l)};
-  for(const x of ex.fields){if(x.label==='الرقم القومي'&&nidInfo(x.value)?.ok)set('nid',x.value);if(x.label==='رقم التسجيل الضريبي')set('taxNo',x.value);if(x.label==='رقم السجل التجاري')set('crNo',x.value);if(x.label==='رقم البطاقة')set('serial',x.value);if(x.label==='رقم الجواز')set('passNo',x.value);if(x.label==='رقم القضية'){const m=x.value.match(/(\d+) لسنة (\d+)/);if(m){set('caseNo',m[1]);set('year',m[2])}}}
-  const exp=ex.dates.filter(x=>x.exp).pop();const xk=fs.find(x=>x.x);
-  if(filled.length){await syncFile(f,false);await put('files',f,true);toast(`اتملت تلقائي: ${filled.join('، ')}. راجعها في «البيانات»`)}
-  if(exp&&xk&&!d[xk.k]&&!(f.dismissed||[]).includes(exp.date))toast(`لقيت تاريخ انتهاء في «${f.title}»`,'راجعه',()=>confirmExp(f.id,exp.date))}
+  for(const x of ex.fields){if(x.label==='الرقم القومي'&&nidInfo(x.value)?.ok)set('nid',x.value);if(x.label==='رقم البطاقة')set('serial',x.value);if(x.label==='رقم الجواز')set('passNo',x.value)}
+  const exp=ex.dates.filter(x=>x.exp&&dayDiff(x.date)>-365&&dayDiff(x.date)<3700).pop();const xk=fs.find(x=>x.x);
+  if(filled.length){await syncFile(f,d);await put('files',f,true);toast(`اتملت تلقائي: ${filled.join('، ')}. راجعها في «البيانات»`)}
+  if(exp&&xk&&!d[xk.k]&&!(f.dismissed||[]).includes(exp.date))toast(`لقيت تاريخ انتهاء ممكن في «${f.title}»، لازم تراجعه`,'راجعه',()=>confirmExp(f.id,exp.date))}
 async function confirmExp(fid,date){const f=await get('files',fid);if(!f)return;
-  sheet(`<h3>تاريخ الانتهاء</h3><p class="note">ده التاريخ اللي اتقرا من الورقة. قارنه بالورقة وعدّله لو فيه غلط.</p><label class="f">تاريخ الانتهاء<input id="ce" type="date" value="${esc(date)}"></label><label class="f">التنبيه<select id="cb">${Object.entries(BEFORE).map(([k,v])=>`<option value="${k}" ${k==='30'?'selected':''}>${v}</option>`).join('')}</select></label><div class="acts"><button class="btn p" data-ok>ضيفه للتنبيهات</button><button class="btn" data-no>مش صح</button></div>`,(s,close)=>{
+  sheet(`<h3>تاريخ الانتهاء</h3><p class="note"><b>قارنه بالورقة قبل ما تحفظ.</b> القراءة الآلية ساعات بتلخبط بين ٢ و ٣، فلو السنة غلط عدّلها هنا.</p><label class="f">تاريخ الانتهاء<input id="ce" type="date" value="${esc(date)}"></label><label class="f">التنبيه<select id="cb">${Object.entries(BEFORE).map(([k,v])=>`<option value="${k}" ${k==='30'?'selected':''}>${v}</option>`).join('')}</select></label><div class="acts"><button class="btn p" data-ok>ضيفه للتنبيهات</button><button class="btn" data-no>مش صح</button></div>`,(s,close)=>{
     s.querySelector('[data-no]').onclick=safe(async()=>{close();const g=await get('files',fid);if(g){g.dismissed=[...(g.dismissed||[]),date];await put('files',g,true)}});
     s.querySelector('[data-ok]').onclick=safe(async()=>{const d=s.querySelector('#ce').value;if(!d){toast('اختار التاريخ');return}const g=await get('files',fid);if(!g)return close();migrate(g);const xk=fieldsOf(g.type).find(x=>x.x);if(xk)g.data[xk.k]=d;g.expiry=d;const r=(g.remId&&await get('reminders',g.remId))||{id:uid(),time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+g.title,date:d,before:+s.querySelector('#cb').value,fileId:g.id,done:false,notified:null});await put('reminders',r);g.remId=r.id;await put('files',g);close();toast('اتضاف للتنبيهات ✓');checkDue();render()})})}
 function summaryOf(ps){const fields=[],dates=[],seen=new Set();for(const p of ps){if(!p.text)continue;const ex=extract(p.text);for(const x of ex.fields){const k=x.value.replace(/\D/g,'')||x.value;if(!seen.has(k)){seen.add(k);fields.push({...x,page:p.name})}}for(const d of ex.dates)if(!dates.some(y=>y.date===d.date))dates.push({...d,page:p.name})}return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}}
@@ -315,10 +327,10 @@ function summaryOf(ps){const fields=[],dates=[],seen=new Set();for(const p of ps
 async function makePdf(pages){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));const n=pages.length,N=3+n*3;const kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' ');offs[1]=len;push('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');offs[2]=len;push(`2 0 obj\n<</Type/Pages/Kids[${kids}]/Count ${n}>>\nendobj\n`);for(let i=0;i<n;i++){const p=pages[i],pid=3+i*3,cid=pid+1,iid=pid+2;const W=595,H=Math.round(595*p.h/p.w);const img=new Uint8Array(await p.blob.arrayBuffer());offs[pid]=len;push(`${pid} 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im0 ${iid} 0 R>>>>/Contents ${cid} 0 R>>\nendobj\n`);const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;offs[cid]=len;push(`${cid} 0 obj\n<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);offs[iid]=len;push(`${iid} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`);push(img);push('\nendstream\nendobj\n')}const xo=len;let x=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x);push(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
 
 /* ========== share ========== */
-async function shareFiles(files,text,waNum){
+async function shareFiles(files,text,waNum,opts){opts=opts||{};
   if(navigator.share){
     let can=true;try{if(navigator.canShare)can=navigator.canShare({files})}catch(e){can=false}
-    if(can){try{await navigator.share({files,text});return true}catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}}
+    if(can){try{await navigator.share({files,text});return 'shared'}catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}}
   }
   /* fallback: save to the phone's Downloads, then guide to WhatsApp */
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
@@ -327,9 +339,9 @@ async function shareFiles(files,text,waNum){
   <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة، فالملف اتحفظ في <b>التنزيلات (Download)</b> باسم:</p>
   <p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere">${files.map(f=>esc(f.name)).join('<br>')}</p>
   <p class="note">دلوقتي: افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
-  <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>تمام</button></div>
-  <p class="note" style="margin-top:12px">عشان الإرسال يبقى بزرار واحد، افتح التطبيق من <b>Google Chrome</b> أو <b>Microsoft Edge</b> بدل متصفح هواوي.</p>`,(s,c)=>s.querySelector('[data-c]').onclick=c);
-  return true;
+  <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
+  <p class="note" style="margin-top:12px">عشان الإرسال يبقى بزرار واحد، افتح التطبيق من <b>Google Chrome</b> أو <b>Microsoft Edge</b> بدل متصفح هواوي.</p>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()});
+  return 'downloaded';
 }
 function shareMenu(file,pages){
   if(!pages.length){toast('مفيش أوراق في الملف ده لسه');return}
@@ -348,20 +360,20 @@ function expBadge(f){if(!f.expiry)return '';const n=dayDiff(f.expiry);if(n<0)ret
 async function fileCard(f){const ps=await pagesOf(f.id);const t=ps[0];return `<button class="fc" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:esc(f.type||'ملف')}</span><span><b>${esc(f.title)}</b><small>${esc(f.type||'')}${f.number?' · '+esc(f.number):''} · ${ps.length} ورقة</small>${expBadge(f)}</span></button>`}
 function remRow(r,files){const f=files&&files.find(x=>x.id===r.fileId);const n=dayDiff(r.date);return `<div class="rem ${remState(r)}"><div class="t"><b>${esc(r.title)}</b><small>${relDay(n)} · ${esc(fmtDate(r.date))}${r.time?' · '+esc(fmtTime(r.time)):''}${r.repeat&&r.repeat!=='none'?' · '+REPEAT[r.repeat]:''}${f?' · '+esc(f.title):''}</small></div><div class="acts"><button class="btn s" data-done="${esc(r.id)}">تم</button><button class="btn s" data-er="${esc(r.id)}">تعديل</button></div></div>`}
 
-async function vHome(){
+async function vHome(my){
   const files=(await all('files')).sort((a,b)=>(b.updated||0)-(a.updated||0));
   const rems=(await activeRems()).filter(r=>dayDiff(r.date)<=30).slice(0,3);
   const counts={};files.forEach(f=>counts[f.type]=(counts[f.type]||0)+1);
   const shown=filter==='الكل'?files:files.filter(f=>f.type===filter);
   const cards=(await Promise.all(shown.map(fileCard))).join('');
-  if(files.length&&backupDue())setTimeout(()=>buildBackup().catch(()=>{}),800);
+  if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><h1>ذكّرني</h1><p>أوراقك الرسمية ومواعيدها في مكان واحد</p><button class="search" onclick="location.hash='#search'">${I.search.replace('<svg','<svg width="22" height="22"')}<span>ابحث في الأوراق…</span></button></header>
   <main>${files.length&&backupDue()?`<div class="section" style="border-color:var(--wa)"><b>النسخة الاحتياطية جاهزة</b><p class="note">${BK.last()?'آخر نسخة '+relDay(dayDiff(isoLocal(new Date(BK.last())))):'لسه معملتش أي نسخة'}. ابعتها على واتساب عشان أوراقك متضيعش لو حصل حاجة للموبايل.</p><button class="btn wa" data-bk>${I.send} ابعت النسخة${BK.num()?' لـ '+esc(BK.num()):''}</button></div>`:''}${rems.length?`<h2>مواعيد قريبة</h2><div class="list">${rems.map(r=>remRow(r,files)).join('')}</div>`:''}
   <h2>الملفات</h2>${files.length?`<div class="chips">${['الكل',...TYPES.filter(t=>counts[t])].map(t=>`<button class="${t===filter?'on':''}" data-t="${esc(t)}">${esc(t)}${t==='الكل'?'':' ('+counts[t]+')'}</button>`).join('')}</div><div class="list">${cards||'<div class="empty">مفيش ملفات من النوع ده</div>'}</div>`
   :`<div class="empty">${I.doc}<p><b>ابدأ بأول ملف</b><br>مثلاً «بطاقة ضريبية» أو «قضية رقم ١٢٣»، وبعدها صوّر أوراقه.</p><button class="btn p" data-new>${I.plus} ملف جديد</button></div>`}</main>
   <button class="fab" data-new>${I.plus} ملف جديد</button>${nav('#')}`;
   app.onclick=safe(async e=>{const t=e.target;
-    const fb=t.closest('[data-f]');if(fb)return location.hash='#f-'+fb.dataset.f;
+    const fb=t.closest('[data-f]');if(fb)return go('#f-'+fb.dataset.f);
     const ch=t.closest('[data-t]');if(ch){filter=ch.dataset.t;return vHome()}
     if(t.closest('[data-new]'))return editFile();
     if(t.closest('[data-bk]'))return backupFlow();
@@ -369,12 +381,13 @@ async function vHome(){
   });
 }
 function remClicks(t){const d=t.closest('[data-done]');if(d)return markDone(d.dataset.done);const er=t.closest('[data-er]');if(er)return get('reminders',er.dataset.er).then(r=>editRem(r))}
-async function markDone(id){const r=await get('reminders',id);if(!r)return;if(r.repeat&&r.repeat!=='none'){r.date=advance(r);r.notified=null;toast('تمام ✓ الميعاد الجاي '+fmtDate(r.date))}else{r.done=true;toast('تمام ✓','تراجع',async()=>{r.done=false;await put('reminders',r);render()})}await put('reminders',r);render()}
+async function markDone(id){const r=await get('reminders',id);if(!r)return;if(r.repeat&&r.repeat!=='none'){r.date=advance(r);for(let k=0;k<600&&dayDiff(r.date)<0;k++)r.date=advance(r);r.notified=null;toast('تمام ✓ الميعاد الجاي '+fmtDate(r.date))}else{r.done=true;toast('تمام ✓','تراجع',async()=>{r.done=false;await put('reminders',r);render()})}await put('reminders',r);render()}
 
-async function vFile(id){
-  const f=await get('files',id);if(!f){location.hash='#';return}
+async function vFile(id,my){
+  const f=await get('files',id);if(!f){go('#');return}
   const ps=await pagesOf(id);
   const rems=(await activeRems()).filter(r=>r.fileId===id);
+  if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p>${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
   <main>
   <div class="grid2"><button class="btn p" data-scan="cam">${I.scan} صوّر ورقة</button><button class="btn" data-scan="gal">${I.gal} من الصور</button></div>
@@ -387,7 +400,7 @@ async function vFile(id){
   <div style="margin-top:18px"><button class="btn d" data-delf>حذف الملف</button></div>
   </main>${nav('')}`;
   app.onclick=safe(async e=>{const t=e.target;
-    if(t.closest('[data-back]'))return history.length>1?history.back():(location.hash='#');
+    if(t.closest('[data-back]'))return history.length>1?history.back():go('#');
     const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
     if(t.closest('[data-share]'))return shareMenu(f,ps);
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
@@ -398,7 +411,7 @@ async function vFile(id){
     if(t.closest('[data-setnum]'))return editFile(f);
     if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';x.ocrErr='';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
     const st_=t.closest('[data-settext]');if(st_){const p=ps.find(x=>x.id===st_.dataset.settext);return showText(p)}
-    if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');location.hash='#'}return}
+    if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');go('#')}return}
     remClicks(t);
   });
 }
@@ -410,7 +423,7 @@ function dataCard(f){migrate(f);const d=f.data,auto=f.auto||{};const fs=fieldsOf
 function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==3));const failed=ps.filter(p=>p.ocr==='fail');
   if(failed.length&&!pending)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">القراءة التلقائية ما اشتغلتش على الموبايل ده (نسخة ${APP_VER}). السبب: <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;const s=summaryOf(ps);
   const expSug=s.dates.filter(d=>d.exp&&d.date!==f.expiry);
-  if(!s.fields.length&&!s.dates.length)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">${pending?'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.':'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
+  if(!s.fields.length&&!s.dates.length)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">${pending?(ocrOffline||!navigator.onLine?'القراءة التلقائية محتاجة نت أول مرة بس عشان تنزل. هتبدأ لوحدها أول ما النت يرجع.':'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.'):'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
   return `<h2>اللي اتقرا من الورق</h2><div class="meta">${s.fields.map(x=>`<div><span>${esc(x.label)}</span><b><button class="btn s" data-copy="${esc(x.value)}" style="direction:ltr" aria-label="نسخ">${esc(x.value)}</button>${Object.values(f.data||{}).includes(x.value)?' ✓':` <button class="btn s" data-setnum>حطه في البيانات</button>`}</b></div>`).join('')}
   ${s.dates.map(d=>`<div><span>${d.exp?'تاريخ انتهاء':'تاريخ في الورقة'}</span><b>${esc(fmtDate(d.date))}${d.date===f.expiry?' ✓ في التنبيهات':` <button class="btn s" data-setexp="${esc(d.date)}">${d.exp?'ضيفه للتنبيهات':'ده تاريخ الانتهاء'}</button>`}</b></div>`).join('')}</div>
   <p class="note">${pending?'لسه بيقرا باقي الأوراق… ':''}القراءة الآلية بتقرا الكلام كويس، لكن الأرقام العربي (١٢٣) ممكن تتقري غلط. راجع أي رقم أو تاريخ على الورقة قبل ما تعتمده.${pending?'':' <button class="btn s" data-reocr>اقرأ تاني</button>'}</p>`}
@@ -418,12 +431,10 @@ function showText(p){sheet(`<h3>النص المقروء من «${esc(p.name)}»<
 function viewer(f,ps,pid){
   let i=Math.max(0,ps.findIndex(p=>p.id===pid));
   const ov=document.createElement('div');ov.className='ov';document.body.append(ov);
-  const close=()=>{ov.remove();window.removeEventListener('popstate',close)};
-  history.pushState({ov:1},'');window.addEventListener('popstate',close);
-  const closeNav=()=>{if(history.state&&history.state.ov)history.back();else close()};
+  const closeNav=pushLayer(()=>ov.remove());
   function show(){const p=ps[i];ov.innerHTML=`<div class="bar"><button class="ib" data-a="x" aria-label="إغلاق">${I.x}</button><span class="grow">${esc(p.name)} <small style="opacity:.6">(${i+1}/${ps.length})</small></span>${ps.length>1?`<button class="ib" data-a="prev" aria-label="السابقة">→</button><button class="ib" data-a="nxt" aria-label="التالية">←</button>`:''}</div>
   <div class="vw"><img src="${url(p.id,p.blob)}" alt="${esc(p.name)}"></div>
-  <div class="bot"><button class="btn wa" data-a="send">${I.send} إرسال</button><button class="btn" data-a="ren">تغيير الاسم</button>${p.text?'<button class="btn" data-a="txt">النص المقروء</button>':''}<button class="btn" data-a="first">خليها الأولى</button><button class="btn" data-a="del" style="color:#ff8a7a">حذف</button></div>`}
+  <div class="bot"><button class="btn wa" data-a="send">${I.send} إرسال</button><button class="btn" data-a="rot">${I.rot} لف الصورة</button><button class="btn" data-a="ren">تغيير الاسم</button>${p.text?'<button class="btn" data-a="txt">النص المقروء</button>':''}<button class="btn" data-a="first">خليها الأولى</button><button class="btn" data-a="del" style="color:#ff8a7a">حذف</button></div>`}
   show();
   ov.onclick=safe(async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a){if(e.target.tagName==='IMG')ov.querySelector('.vw').classList.toggle('z');return}const p=ps[i];
     if(a==='x')closeNav();
@@ -431,6 +442,7 @@ function viewer(f,ps,pid){
     else if(a==='nxt'){i=(i+1)%ps.length;show()}
     else if(a==='send'){const done=busy('بيجهز…');const fl=new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'});done();await shareFiles([fl],f.title+' – '+p.name)}
     else if(a==='txt')showText(p);
+    else if(a==='rot'){const done=busy('بيلف الصورة…');try{const r=await rotateStored(p.blob,90);Object.assign(p,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h});const cur=await get('pages',p.id);if(cur){Object.assign(cur,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h});await put('pages',cur)}dropUrl(p.id)}finally{done()}show();render()}
     else if(a==='ren'){sheet(`<h3>اسم الورقة</h3><label class="f">الاسم<input id="rn" value="${esc(p.name)}"></label><div class="acts"><button class="btn p" data-ok>حفظ</button></div>`,(s,c)=>{const inp=s.querySelector('#rn');inp.focus();inp.select();const ok=async()=>{p.name=inp.value.trim()||p.name;await put('pages',p);c();show();render()};s.querySelector('[data-ok]').onclick=safe(ok);inp.onkeydown=e=>{if(e.key==='Enter')ok()}})}
     else if(a==='first'){p.order=Math.min(...ps.map(x=>x.order))-1;await put('pages',p);ps.sort((x,y)=>x.order-y.order);i=0;show();render();toast('بقت الورقة الأولى')}
     else if(a==='del'){if(await ask(`تحذف «${p.name}»؟`)){await del('pages',p.id);dropUrl(p.id);ps.splice(i,1);render();if(!ps.length)closeNav();else{i=Math.min(i,ps.length-1);show()}toast('اتحذفت')}}
@@ -451,13 +463,13 @@ const fieldsOf=t=>FIELDS[t]||FIELDS['أخرى'];
 const GOV={'01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية','13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة','19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط','26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد','33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء','88':'خارج الجمهورية'};
 function nidInfo(v){const d=toLatin(v).replace(/\D/g,'');if(d.length!==14)return d?{ok:false,msg:`الرقم القومي لازم يبقى 14 رقم (ده ${d.length})`}:null;const c=d[0]==='2'?1900:d[0]==='3'?2000:0;const y=c+ +d.slice(1,3),m=+d.slice(3,5),dd=+d.slice(5,7);const g=GOV[d.slice(7,9)];const dt=new Date(y,m-1,dd);if(!c||m<1||m>12||dt.getDate()!==dd||dt>new Date())return{ok:false,msg:'الرقم ده مش مطابق لشكل الرقم القومي، راجعه'};return{ok:true,msg:`مواليد ${dt.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}${g?' · '+g:''} · ${(+d[12])%2?'ذكر':'أنثى'}`}}
 function migrate(f){f.data=f.data||{};const fs=fieldsOf(f.type);const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x);if(pk&&f.number&&!f.data[pk.k])f.data[pk.k]=f.number;if(xk&&f.expiry&&!f.data[xk.k])f.data[xk.k]=f.expiry;return f}
-async function syncFile(f,wantRem=true){/* keep number/expiry/reminders in step with the form */
-  const fs=fieldsOf(f.type),d=f.data||{};const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x),sk=fs.find(x=>x.s);
-  f.number=pk?(d[pk.k]||''):(f.number||'');f.expiry=xk?(d[xk.k]||''):'';
-  if(f.expiry&&wantRem){const r=(f.remId&&await get('reminders',f.remId))||{id:uid(),before:30,time:'09:00',repeat:'none'};const ch=r.date!==f.expiry;Object.assign(r,{title:'تجديد '+f.title,date:f.expiry,fileId:f.id,done:ch?false:!!r.done,notified:ch?null:r.notified});await put('reminders',r);f.remId=r.id}
-  else if(f.remId&&!f.expiry){await del('reminders',f.remId).catch(()=>{});f.remId=null}
-  const sd=sk&&d[sk.k];if(sd){const r=(f.sesRemId&&await get('reminders',f.sesRemId))||{id:uid(),before:1,time:'09:00',repeat:'none'};const ch=r.date!==sd;Object.assign(r,{title:'جلسة '+f.title,date:sd,fileId:f.id,done:ch?false:!!r.done,notified:ch?null:r.notified});await put('reminders',r);f.sesRemId=r.id}
-  else if(f.sesRemId&&!sd){await del('reminders',f.sesRemId).catch(()=>{});f.sesRemId=null}}
+async function syncFile(f,prev){/* keep number/expiry in step with the form; touch a reminder only when its date field changed */
+  const fs=fieldsOf(f.type),d=f.data||{};prev=prev||d;const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x),sk=fs.find(x=>x.s);
+  if(pk)f.number=d[pk.k]||'';
+  if(xk){const nv=d[xk.k]||'',ov=prev[xk.k]||'';f.expiry=nv;
+    if(nv!==ov||(nv&&!f.remId)){if(nv){const old=f.remId&&await get('reminders',f.remId);const r=old||{id:uid(),before:30,time:'09:00',repeat:'none',title:'تجديد '+f.title};Object.assign(r,{date:nv,fileId:f.id,done:false,notified:null});await put('reminders',r);f.remId=r.id}else if(f.remId){await del('reminders',f.remId).catch(()=>{});f.remId=null}}}
+  if(sk){const nv=d[sk.k]||'',ov=prev[sk.k]||'';
+    if(nv!==ov||(nv&&!f.sesRemId)){if(nv){const old=f.sesRemId&&await get('reminders',f.sesRemId);const r=old||{id:uid(),before:1,time:'09:00',repeat:'none',title:'جلسة '+f.title};Object.assign(r,{date:nv,fileId:f.id,done:false,notified:null});await put('reminders',r);f.sesRemId=r.id}else if(f.sesRemId){await del('reminders',f.sesRemId).catch(()=>{});f.sesRemId=null}}}}
 function fieldInputs(type,data,sugg){return fieldsOf(type).map(x=>{const v=data[x.k]||'';const sg=(sugg||[]).filter(s=>x.t==='date'?!!s.date:(x.t==='num'||x.p)?!!s.value:false).slice(0,4);
   const chips=v?'':sg.map(s=>`<button type="button" class="btn s" data-fill="${esc(x.k)}" data-v="${esc(s.date||s.value)}" style="margin:4px 0 0 6px">${esc(s.date?fmtDate(s.date):s.value)}</button>`).join('');
   return `<label class="f">${esc(x.l)}${x.x?' <small>(هيتعملك تنبيه قبلها بشهر)</small>':''}${x.s?' <small>(هيتعملك تنبيه قبلها بيوم)</small>':''}<input data-k="${esc(x.k)}" ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="numeric" dir="ltr" style="text-align:end"':''} value="${esc(v)}">${x.k==='nid'?'<small class="nidi"></small>':''}${chips?`<span style="display:block;margin-top:4px">اقتراحات من القراءة: ${chips}</span>`:''}</label>`}).join('')}
@@ -482,16 +494,16 @@ async function editFile(f){
     s.querySelector('[data-no]').onclick=close;
     let busyS=false;
     s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const title=ft.value.trim();if(!title){ft.focus();toast('اكتب اسم الملف');return}busyS=true;
-      try{f.data=collect();const auto=f.auto||{};for(const k in auto)if(f.data[k]!==auto[k])delete auto[k];f.auto=auto;
+      try{const prev={...f.data};f.data=collect();const keep=new Set(fieldsOf(fy.value).map(x=>x.k));for(const k in f.data)if(!keep.has(k))delete f.data[k];const auto=f.auto||{};for(const k in auto)if(f.data[k]!==auto[k])delete auto[k];f.auto=auto;
       Object.assign(f,{title,type:fy.value,notes:s.querySelector('#fo').value.trim(),updated:Date.now()});
-      await syncFile(f);await put('files',f);close();
-      if(isNew){location.hash='#f-'+f.id;toast('اتعمل الملف ✓','صوّر أول ورقة',()=>startScan(f.id,'cam'))}else{toast('اتحفظ ✓');render()}}finally{busyS=false}});
+      await syncFile(f,prev);await put('files',f);close();
+      if(isNew){go('#f-'+f.id);toast('اتعمل الملف ✓','صوّر أول ورقة',()=>startScan(f.id,'cam'))}else{toast('اتحفظ ✓');render()}}finally{busyS=false}});
   });
 }
 
 async function editRem(r){
-  const isNew=!r.id;r=Object.assign({title:'',date:todayStr(),time:'09:00',repeat:'none',before:1,fileId:'',notes:''},r);
-  const files=(await all('files')).sort((a,b)=>a.title.localeCompare(b.title,'ar'));
+  const isNew=!r.id;r=Object.assign({title:'',date:new Date().getHours()>=9?isoLocal(new Date(Date.now()+864e5)):todayStr(),time:'09:00',repeat:'none',before:1,fileId:'',notes:''},r);
+  const files=(await all('files')).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ar'));
   sheet(`<h3>${isNew?'ميعاد جديد':'تعديل الميعاد'}</h3>
   <label class="f">الميعاد<input id="rt" value="${esc(r.title)}" placeholder="مثلاً: جلسة القضية، تجديد السجل" maxlength="120"></label>
   <div class="row2"><label class="f">التاريخ<input id="rd" type="date" value="${esc(r.date)}"></label><label class="f">الساعة<input id="rh" type="time" value="${esc(r.time)}"></label></div>
@@ -513,10 +525,11 @@ async function editRem(r){
 }
 async function askNotif(){try{const p=await Notification.requestPermission();toast(p==='granted'?'التنبيهات اشتغلت ✓':'التنبيهات مقفولة، تقدر تفتحها من إعدادات المتصفح');if(p==='granted')checkDue()}catch(e){}}
 
-async function vRem(){
+async function vRem(my){
   const files=await all('files');const a=await activeRems();
   const late=a.filter(r=>remState(r)==='late'),rest=a.filter(r=>remState(r)!=='late');
   const doneList=(await all('reminders')).filter(r=>r.done).slice(-10).reverse();
+  if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><h1>المواعيد</h1><p>جلسات، تجديدات، وأي ميعاد مهم</p></header><main>
   ${'Notification'in window&&Notification.permission!=='granted'?`<div class="section"><b>شغّل التنبيهات</b><p class="note">عشان يوصلك إشعار على الموبايل وقت الميعاد. للتنبيه الأكيد حتى لو التطبيق مقفول، دوس على أي ميعاد واختار «أضفه لتقويم جوجل».</p><button class="btn p" data-notif>${I.bell} تشغيل التنبيهات</button></div>`:''}
   ${(()=>{const n=a.filter(r=>r.cal!==r.date).length;return n?`<div class="section" style="border-color:var(--pri)"><b>${n===1?'ميعاد واحد':n+' مواعيد'} لسه مش في تقويم الموبايل</b><p class="note">ضيفهم للتقويم عشان يرنّوا في وقتهم حتى لو التطبيق مقفول.</p><button class="btn p" data-allcal>${I.cal} ضيفهم كلهم للتقويم</button></div>`:''})()}
@@ -528,10 +541,11 @@ async function vRem(){
 }
 
 let q='';
-async function vSearch(){
+async function vSearch(my){
+  if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><h1>بحث</h1><label class="search">${I.search.replace('<svg','<svg width="22" height="22"')}<input id="q" type="search" placeholder="اسم، رقم، نوع، ملاحظة…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label></header><main id="res"></main>${nav('#search')}`;
   const inp=$('#q');setTimeout(()=>inp.focus(),50);let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{q=inp.value;results()},150)};
-  app.onclick=safe(async e=>{const t=e.target;const fb=t.closest('[data-f]');if(fb)return location.hash='#f-'+fb.dataset.f;const pb=t.closest('[data-pp]');if(pb){const [fid,pid]=pb.dataset.pp.split('|');const f=await get('files',fid);if(f)viewer(f,await pagesOf(fid),pid);return}remClicks(t)});
+  app.onclick=safe(async e=>{const t=e.target;const fb=t.closest('[data-f]');if(fb)return go('#f-'+fb.dataset.f);const pb=t.closest('[data-pp]');if(pb){const [fid,pid]=pb.dataset.pp.split('|');const f=await get('files',fid);if(f)viewer(f,await pagesOf(fid),pid);return}remClicks(t)});
   await results();
 }
 function hl(s,terms){let h=esc(s);for(const t of terms){if(!t)continue;/* highlight only when exact (non-normalized) */const i=h.toLowerCase().indexOf(esc(t).toLowerCase());if(i>=0)h=h.slice(0,i)+'<mark>'+h.slice(i,i+esc(t).length)+'</mark>'+h.slice(i+esc(t).length)}return h}
@@ -541,7 +555,7 @@ async function results(){
   const files=await all('files'),pages=await all('pages'),rems=await all('reminders');
   const fileById=Object.fromEntries(files.map(f=>[f.id,f]));
   const match=txt=>{const n=norm(txt);return terms.every(t=>n.includes(t))};
-  if(!terms.length){res.innerHTML=files.length?`<h2>كل الملفات (${files.length})</h2><div class="list">${(await Promise.all(files.sort((a,b)=>a.title.localeCompare(b.title,'ar')).map(fileCard))).join('')}</div>`:'<div class="empty">لسه مفيش ملفات تتبحث فيها</div>';return}
+  if(!terms.length){res.innerHTML=files.length?`<h2>كل الملفات (${files.length})</h2><div class="list">${(await Promise.all(files.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ar')).map(fileCard))).join('')}</div>`:'<div class="empty">لسه مفيش ملفات تتبحث فيها</div>';return}
   const fr=files.filter(f=>match([f.title,f.type,f.number,f.notes,...Object.values(f.data||{})].join(' ')));const fid=new Set(fr.map(f=>f.id));
   const pr=pages.filter(p=>fileById[p.fileId]&&!fr.includes(fileById[p.fileId])&&match(p.name+' '+fileById[p.fileId].title+' '+toLatin(p.text||''))).slice(0,30);
   const pn=pages.filter(p=>fileById[p.fileId]&&match(p.name+' '+toLatin(p.text||''))&&fr.includes(fileById[p.fileId])).slice(0,30);
@@ -555,11 +569,12 @@ async function results(){
   res.innerHTML=h||`<div class="empty">مفيش نتايج لـ «${esc(q)}»</div>`;
 }
 
-async function vSet(){
+async function vSet(my){
   let est='';try{const e=await navigator.storage.estimate();est=`مستخدم ${(e.usage/1048576).toFixed(1)} ميجا`}catch(e){}
   let persisted=false;try{persisted=await navigator.storage.persisted()}catch(e){}
   const nf=(await all('files')).length,np=(await all('pages')).length;
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><h1>الإعدادات</h1><p>${nf} ملف · ${np} ورقة ${est?'· '+est:''}</p></header><main>
   ${standalone?'':`<div class="section"><b>ثبّت التطبيق على الشاشة الرئيسية</b><p class="note">من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق». على الآيفون من سفاري: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». بعدها يفتح زي أي تطبيق ويشتغل من غير نت.</p>${installEvt?'<button class="btn p" data-inst>تثبيت الآن</button>':''}</div>`}
   <div class="section"><b>نسخة احتياطية</b><p class="note">كل أوراقك محفوظة على الموبايل ده بس. التطبيق بيجهّز نسخة احتياطية لوحده في الميعاد اللي تختاره، ويظهرلك زرار تبعتها بيه على واتساب. لو الموبايل ضاع أو اتغيّر، افتح الملف ده من «استرجاع نسخة».</p>
@@ -576,27 +591,39 @@ const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>re
 const BK={num:()=>{try{return localStorage.getItem('bkNum')||''}catch(e){return ''}},freq:()=>{try{const v=localStorage.getItem('bkFreq');return v===null?7:+v}catch(e){return 7}},last:()=>{try{return +localStorage.getItem('lastBackup')||0}catch(e){return 0}},dirty:()=>{try{return +localStorage.getItem('dirtyAt')||0}catch(e){return 0}}};
 const waIntl=n=>{let d=toLatin(n).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d};
 const backupDue=()=>{const f=BK.freq();return !!f&&BK.dirty()>BK.last()&&Date.now()-BK.last()>=f*864e5-36e5};
-let bkReady=null,bkBuilding=null;
-function buildBackup(){if(bkReady&&bkReady.at>=BK.dirty())return Promise.resolve(bkReady.file);if(bkBuilding)return bkBuilding;
-  bkBuilding=(async()=>{const at=Date.now();const pages=[];for(const p of await all('pages')){const{thumb,...rest}=p;pages.push({...rest,blob:await b64(p.blob)})}const data={app:'zakkarny',v:1,at,files:await all('files'),reminders:await all('reminders'),pages};const d=new Date();const file=new File([JSON.stringify(data)],`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.txt`,{type:'text/plain'});bkReady={file,at};return file})().finally(()=>{bkBuilding=null});return bkBuilding}
-async function sendBackup(file){const num=BK.num();const ok=await shareFiles([file],'نسخة احتياطية من ذكّرني'+(num?' – ابعتها لـ '+num:''),num?waIntl(num):'');if(ok){try{localStorage.setItem('lastBackup',Date.now())}catch(e){}toast('تمام ✓ النسخة اتبعتت');if(location.hash==='#set'||!location.hash||location.hash==='#')render()}}
+let bkBuilding=null;
+/* backup file: "ZKBK2\n" + 12-digit header length + "\n" + JSON header + raw image bytes. Built from Blob parts, so nothing big is copied or stringified. */
+function buildBackup(){if(bkBuilding)return bkBuilding;
+  bkBuilding=(async()=>{const at=Date.now();const meta=[],parts=[];let off=0;
+    for(const p of await all('pages')){const{blob,thumb,...rest}=p;const m={...rest,b:[off,blob.size,blob.type||'image/jpeg']};parts.push(blob);off+=blob.size;if(thumb){m.t=[off,thumb.size];parts.push(thumb);off+=thumb.size}meta.push(m)}
+    const hb=new TextEncoder().encode(JSON.stringify({app:'zakkarny',v:2,at,files:await all('files'),reminders:await all('reminders'),pages:meta}));
+    const d=new Date();return new File(['ZKBK2\n',String(hb.length).padStart(12,'0'),'\n',hb,...parts],`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.txt`,{type:'text/plain'})})().finally(()=>{bkBuilding=null});return bkBuilding}
+const markSent=()=>{try{localStorage.setItem('lastBackup',Date.now())}catch(e){}toast('تمام ✓ اتسجّل إن النسخة اتبعتت');if(location.hash==='#set'||!location.hash||location.hash==='#')render()};
+async function sendBackup(file){const num=BK.num();const r=await shareFiles([file],'نسخة احتياطية من ذكّرني'+(num?' – ابعتها لـ '+num:''),num?waIntl(num):'',{onSent:markSent});if(r==='shared')markSent()}
 async function backupFlow(){
-  if(bkReady&&bkReady.at>=BK.dirty())return sendBackup(bkReady.file);
   const done=busy('بيجهز النسخة…');let file;try{file=await buildBackup()}finally{done()}
-  /* share needs a fresh tap after a long build */
   sheet(`<h3>النسخة الاحتياطية جاهزة</h3><p class="note">حجمها ${(file.size/1048576).toFixed(1)} ميجا. هتظهر قائمة المشاركة، اختار واتساب${BK.num()?' وبعدين الرقم '+esc(BK.num()):''}.</p><div class="acts"><button class="btn wa" data-go>${I.send} ابعتها على واتساب</button></div>`,(s,c)=>s.querySelector('[data-go]').onclick=safe(async()=>{c();await sendBackup(file)}))}
 function dataUrlToBlob(u){const i=u.indexOf(',');const meta=u.slice(5,i);const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:meta.split(';')[0]||'image/jpeg'})}
 async function makeThumb(blob){const c=await loadImage(blob);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return toBlob(t,.7)}
-$('#imp').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;const done=busy('بيسترجع…');try{let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('الملف مش سليم')}if(d.app!=='zakkarny')throw new Error('الملف ده مش نسخة من ذكّرني');for(const x of d.files||[])await put('files',x,true);for(const x of d.reminders||[])await put('reminders',x,true);for(const p of d.pages||[]){p.blob=dataUrlToBlob(p.blob);p.thumb=p.thumb?dataUrlToBlob(p.thumb):await makeThumb(p.blob);await put('pages',p,true)}done();toast(`اترجّع ${(d.files||[]).length} ملف و ${(d.pages||[]).length} ورقة ✓`);location.hash='#';render()}catch(err){done();toast('مش قادر أسترجع: '+err.message)}});
+async function readBackup(f){const head=await f.slice(0,19).text();
+  if(head.startsWith('ZKBK2\n')){const n=+head.slice(6,18);if(!(n>0))throw new Error('الملف مش سليم');const d=JSON.parse(await f.slice(19,19+n).text());const base=19+n;
+    d.pages=(d.pages||[]).map(m=>{const{b,t,...p}=m;if(!b||b[0]+b[1]+base>f.size)throw new Error('الملف ناقص، يمكن ما اتنزلش كامل');p.blob=f.slice(base+b[0],base+b[0]+b[1],b[2]);p.thumb=t?f.slice(base+t[0],base+t[0]+t[1],'image/jpeg'):null;return p});return d}
+  let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('الملف مش سليم')}
+  d.pages=(d.pages||[]).map(p=>{if(typeof p.blob!=='string')throw new Error('الملف مش سليم');return{...p,blob:dataUrlToBlob(p.blob),thumb:p.thumb?dataUrlToBlob(p.thumb):null}});return d}
+$('#imp').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;const done=busy('بيسترجع…');try{const d=await readBackup(f);if(d.app!=='zakkarny')throw new Error('الملف ده مش نسخة من ذكّرني');
+  const files=(d.files||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'),rems=(d.reminders||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.date==='string'),pages=(d.pages||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.fileId==='string');
+  for(const p of pages)if(!p.thumb)p.thumb=await makeThumb(p.blob);
+  await new Promise((res,rej)=>{const t=db.transaction(['files','reminders','pages'],'readwrite');for(const x of files)t.objectStore('files').put(x);for(const x of rems)t.objectStore('reminders').put(x);for(const x of pages)t.objectStore('pages').put(x);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('مساحة الموبايل ممكن تكون خلصت'))});
+  done();toast(`اترجّع ${files.length} ملف و ${pages.length} ورقة ✓`);go('#')}catch(err){done();toast('مش قادر أسترجع: '+err.message)}});
 
 /* ========== router ========== */
 let rendering=0;
 async function render(){const my=++rendering;const h=location.hash||'#';try{
-  if(h.startsWith('#f-'))await vFile(h.slice(3));
-  else if(h==='#search')await vSearch();
-  else if(h==='#rem')await vRem();
-  else if(h==='#set')await vSet();
-  else await vHome();
+  if(h.startsWith('#f-'))await vFile(h.slice(3),my);
+  else if(h==='#search')await vSearch(my);
+  else if(h==='#rem')await vRem(my);
+  else if(h==='#set')await vSet(my);
+  else await vHome(my);
   if(my===rendering)updateBadge();
 }catch(e){console.error(e);app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">حصلت مشكلة في العرض: ${esc(e.message||e)}</div><button class="btn p" style="margin-top:12px" onclick="location.hash='#';location.reload()">إعادة التحميل</button></main>`}}
 let lastHash=location.hash;
