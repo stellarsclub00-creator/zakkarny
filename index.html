@@ -137,7 +137,7 @@ const fmtDate=s=>{const d=parseDate(s);if(!d||isNaN(d))return '';try{return d.to
 const fmtTime=t=>{if(!t)return '';const[h,m]=t.split(':').map(Number);const d=new Date();d.setHours(h,m);try{return d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(e){return t}};
 const dayDiff=s=>{const d=parseDate(s,'00:00');const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/864e5)};
 const relDay=n=>n===0?'النهارده':n===1?'بكرة':n===-1?'امبارح':n>0?(n<=10?`بعد ${n} أيام`:`بعد ${n} يوم`):(-n<=10?`من ${-n} أيام`:`من ${-n} يوم`);
-const norm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const norm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىیي]/g,'ي').replace(/ک/g,'ك').replace(/[ھۀ]/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const safeName=s=>(String(s||'ملف').replace(/[\\/:*?"<>|]+/g,' ').trim()||'ملف').slice(0,60);
 
 const I={ /* icons */
@@ -251,9 +251,12 @@ function extract(raw){
     const before=norm(t.slice(Math.max(0,m.index-45),m.index));
     const isExp=/انتها|ينتهي|تنتهي|سار|صالح|حتي|نهايه|تجديد|expir|valid|until/.test(before);
     if(!dates.some(x=>x.date===iso))dates.push({date:iso,exp:isExp});else if(isExp)dates.find(x=>x.date===iso).exp=true}
+  {const ym=/(?<![\d\/\-.])(\d{4})\s*[\/\-.]\s*(\d{1,2})(?!\s*[\/\-.]\s*\d)|(?<![\d\/\-.])(\d{1,2})\s*[\/\-.]\s*(\d{4})(?!\s*[\/\-.]\s*\d)/g;let q;while((q=ym.exec(t))){const y=+(q[1]||q[4]),mo=+(q[2]||q[3]);if(y<1990||y>2100||mo<1||mo>12)continue;const before=norm(t.slice(Math.max(0,q.index-45),q.index));if(!/سار|صالح|حتي|انتها|ينتهي|تنتهي/.test(before))continue;const last=new Date(y,mo,0).getDate();const iso=y+'-'+pad(mo)+'-'+pad(last);if(!dates.some(x=>x.date===iso))dates.push({date:iso,exp:true})}}
   /* numbers (digits joined across stray spaces) */
   const j=t.replace(/(\d)[ \t]+(?=\d)/g,'$1');
   const nid=j.match(/(?<!\d)[23]\d{13}(?!\d)/);if(nid)add('الرقم القومي',nid[0]);
+  else{const nl=j.match(/(?<!\d)[23]\d{12,15}(?!\d)/);if(nl&&!/\d{4}[\/\-]/.test(nl[0]))add('الرقم القومي (راجعه)',nl[0])}
+  const ser=t.match(/\b[A-Z]{2}\s?\d{7}\b/);if(ser)add('رقم البطاقة',ser[0].replace(/\s/,''));
   const tax=t.match(/(?<!\d)(\d{3})\s*[-–]\s*(\d{3})\s*[-–]\s*(\d{3})(?!\d)/);if(tax)add('رقم التسجيل الضريبي',tax[1]+'-'+tax[2]+'-'+tax[3]);
   else{const tx=n.match(/(?:ضريب|التسجيل)[^\d\n]{0,30}(\d{9})(?!\d)/);if(tx)add('رقم التسجيل الضريبي',tx[1].replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'))}
   const cr=n.match(/سجل[^\d\n]{0,25}?(\d{2,8})(?!\d)/);if(cr)add('رقم السجل التجاري',cr[1]);
@@ -265,12 +268,12 @@ function extract(raw){
 }
 let ocrWorker=null,ocrBusy=false,ocrIdle=null;
 async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
-  ocrWorker=await Tesseract.createWorker(['ara','eng'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
+  ocrWorker=await Tesseract.createWorker(['Arabic'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
 async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
-  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending');if(!p)break;
-    try{const w=await getWorker();const r=await w.recognize(p.blob);p.text=(r.data.text||'').replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done'}
+  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==2));if(!p)break;
+    try{const w=await getWorker();const r=await w.recognize(p.blob);p.text=(r.data.text||'').replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done';p.ocrv=2}
     catch(e){console.warn('ocr',e);p.ocr='fail';ocrWorker=null}
-    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;await put('pages',cur,true);
+    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;await put('pages',cur,true);
     if(cur.ocr==='done')await applyExtract(cur);
     if(location.hash==='#f-'+cur.fileId)render()}}
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
@@ -288,12 +291,19 @@ async function makePdf(pages){const enc=new TextEncoder();const parts=[];let len
 
 /* ========== share ========== */
 async function shareFiles(files,text,waNum){
-  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text});return true}}
-  catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}
-  /* fallback: download, then open WhatsApp chat */
-  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-  if(waNum)toast('اتنزّل الملف. افتح واتساب وارفقه','افتح المحادثة',()=>{const a=document.createElement('a');a.href='https://wa.me/'+waNum;a.target='_blank';a.rel='noopener';a.click()});
-  else toast('الموبايل ده مش بيدعم الإرسال المباشر، اتنزّل الملف وتقدر تبعته من واتساب');
+  if(navigator.share){
+    let can=true;try{if(navigator.canShare)can=navigator.canShare({files})}catch(e){can=false}
+    if(can){try{await navigator.share({files,text});return true}catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}}
+  }
+  /* fallback: save to the phone's Downloads, then guide to WhatsApp */
+  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+  const wa=waNum?'https://wa.me/'+waNum:'https://wa.me/';
+  sheet(`<h3>الملف اتحفظ على الموبايل ✓</h3>
+  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة، فالملف اتحفظ في <b>التنزيلات (Download)</b> باسم:</p>
+  <p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere">${files.map(f=>esc(f.name)).join('<br>')}</p>
+  <p class="note">دلوقتي: افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
+  <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>تمام</button></div>
+  <p class="note" style="margin-top:12px">عشان الإرسال يبقى بزرار واحد، افتح التطبيق من <b>Google Chrome</b> أو <b>Microsoft Edge</b> بدل متصفح هواوي.</p>`,(s,c)=>s.querySelector('[data-c]').onclick=c);
   return true;
 }
 function shareMenu(file,pages){
