@@ -255,7 +255,7 @@ function extract(raw){
   /* numbers (digits joined across stray spaces) */
   const j=t.replace(/(\d)[ \t]+(?=\d)/g,'$1');
   const nid=j.match(/(?<!\d)[23]\d{13}(?!\d)/);if(nid)add('الرقم القومي',nid[0]);
-  else{const nl=j.match(/(?<!\d)[23]\d{12,15}(?!\d)/);if(nl&&!/\d{4}[\/\-]/.test(nl[0]))add('الرقم القومي (راجعه)',nl[0])}
+  else{const nl=j.match(/(?<!\d)[23]\d{10,15}(?!\d)/);if(nl&&!/\d{4}[\/\-]/.test(nl[0]))add('الرقم القومي (راجعه)',nl[0])}
   const ser=t.match(/\b[A-Z]{2}\s?\d{7}\b/);if(ser)add('رقم البطاقة',ser[0].replace(/\s/,''));
   const tax=t.match(/(?<!\d)(\d{3})\s*[-–]\s*(\d{3})\s*[-–]\s*(\d{3})(?!\d)/);if(tax)add('رقم التسجيل الضريبي',tax[1]+'-'+tax[2]+'-'+tax[3]);
   else{const tx=n.match(/(?:ضريب|التسجيل)[^\d\n]{0,30}(\d{9})(?!\d)/);if(tx)add('رقم التسجيل الضريبي',tx[1].replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'))}
@@ -264,16 +264,24 @@ function extract(raw){
   const fl=n.match(/(?:ملف|مامور)[^\d\n]{0,25}?(\d[\d\/\-]{2,15}\d)/);if(fl)add('رقم الملف',fl[1]);
   const pp=t.match(/\b[A-Z]\d{8}\b/);if(pp)add('رقم الجواز',pp[0]);
   const gen=/رقم\s*([^\d\n:]{0,20})[:\s]*(\d[\d\/\-]{3,20}\d)/g;let g,c=0;while((g=gen.exec(n))&&c<4){c++;const lb=('رقم '+g[1].trim()).trim();add(lb.length>4?lb:'رقم',g[2])}
+  {const runs=j.match(/(?<![\d\/\-])\d{6,}(?![\d\/\-])/g)||[];let c2=0;for(const r of runs){if(c2>=5)break;if(!seen.has(r)){add('رقم في الورقة',r);c2++}}}
   return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}
 }
 let ocrWorker=null,ocrBusy=false,ocrIdle=null;
+function rotN(c,deg){for(let k=0;k<deg/90;k++)c=rotate(c);return c}
+function ocrCanvas(src,deg){const c=rotN(src,deg);const k=Math.min(2.5,2600/Math.max(c.width,c.height));if(Math.abs(k-1)<.05)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o}
+const ocrScore=r=>{const t=r.data.text||'';const n=(t.match(/[\u0621-\u064A\u0660-\u0669\u06F0-\u06F9A-Za-z0-9]/g)||[]).length;return (r.data.confidence||0)*Math.min(1,n/60)};
+async function ocrBest(w,blob){const src=await loadImage(blob);let best=null;
+  for(const deg of [0,90,270,180]){const r=await w.recognize(ocrCanvas(src,deg));const sc=ocrScore(r);if(!best||sc>best.sc)best={sc,deg,text:r.data.text||''};if(deg===0&&r.data.confidence>=65&&sc>=50)break;if(best.sc>=60&&deg!==0)break}
+  return best}
+async function rotateStored(blob,deg){const c=rotN(await loadImage(blob),deg);const b=await toBlob(c,.85);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{blob:b,thumb:await toBlob(t,.7),w:c.width,h:c.height}}
 async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
   ocrWorker=await Tesseract.createWorker(['Arabic'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
 async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
-  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==2));if(!p)break;
-    try{const w=await getWorker();const r=await w.recognize(p.blob);p.text=(r.data.text||'').replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done';p.ocrv=2}
+  try{for(;;){const p=(await all('pages')).find(x=>x.ocr==='pending'||(x.ocr==='done'&&x.ocrv!==3));if(!p)break;
+    try{const w=await getWorker();const o=await ocrBest(w,p.blob);p.text=o.text.replace(/\s+\n/g,'\n').trim().slice(0,20000);p.ocr='done';p.ocrv=3;if(o.deg){const fixed=await rotateStored(p.blob,o.deg);p.blob=fixed.blob;p.thumb=fixed.thumb;p.w=fixed.w;p.h=fixed.h;p.rotFix=o.deg}}
     catch(e){console.warn('ocr',e);p.ocr='fail';ocrWorker=null}
-    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;await put('pages',cur,true);
+    const cur=await get('pages',p.id);if(!cur)continue;cur.text=p.text||'';cur.ocr=p.ocr;cur.ocrv=p.ocrv;if(p.rotFix){cur.blob=p.blob;cur.thumb=p.thumb;cur.w=p.w;cur.h=p.h;dropUrl(cur.id)}await put('pages',cur,true);
     if(cur.ocr==='done')await applyExtract(cur);
     if(location.hash==='#f-'+cur.fileId)render()}}
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
@@ -297,7 +305,7 @@ async function shareFiles(files,text,waNum){
   }
   /* fallback: save to the phone's Downloads, then guide to WhatsApp */
   for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
-  const wa=waNum?'https://wa.me/'+waNum:'https://wa.me/';
+  const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send?text='+encodeURIComponent('📎 '+files.map(f=>f.name).join('، '));
   sheet(`<h3>الملف اتحفظ على الموبايل ✓</h3>
   <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة، فالملف اتحفظ في <b>التنزيلات (Download)</b> باسم:</p>
   <p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere">${files.map(f=>esc(f.name)).join('<br>')}</p>
