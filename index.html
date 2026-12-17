@@ -125,7 +125,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='1.5';
+const APP_VER='1.6';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -286,13 +286,16 @@ async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(oc
     if(cur.ocr==='done')await applyExtract(cur);
     if(location.hash==='#f-'+cur.fileId)render()}}
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
-async function applyExtract(p){const f=await get('files',p.fileId);if(!f)return;const ex=extract(p.text);
-  const exp=ex.dates.filter(d=>d.exp).pop();
-  if(exp&&exp.date!==f.expiry&&!(f.dismissed||[]).includes(exp.date))toast(`لقيت تاريخ انتهاء في «${f.title}»`,'راجعه',()=>confirmExp(f.id,exp.date))}
+async function applyExtract(p){const f=await get('files',p.fileId);if(!f)return;migrate(f);const ex=extract(p.text);const fs=fieldsOf(f.type);const d=f.data;f.auto=f.auto||{};const filled=[];
+  const set=(k,v)=>{if(!fs.some(x=>x.k===k)||d[k]||!v)return;d[k]=v;f.auto[k]=v;filled.push(fs.find(x=>x.k===k).l)};
+  for(const x of ex.fields){if(x.label==='الرقم القومي'&&nidInfo(x.value)?.ok)set('nid',x.value);if(x.label==='رقم التسجيل الضريبي')set('taxNo',x.value);if(x.label==='رقم السجل التجاري')set('crNo',x.value);if(x.label==='رقم البطاقة')set('serial',x.value);if(x.label==='رقم الجواز')set('passNo',x.value);if(x.label==='رقم القضية'){const m=x.value.match(/(\d+) لسنة (\d+)/);if(m){set('caseNo',m[1]);set('year',m[2])}}}
+  const exp=ex.dates.filter(x=>x.exp).pop();const xk=fs.find(x=>x.x);
+  if(filled.length){await syncFile(f,false);await put('files',f,true);toast(`اتملت تلقائي: ${filled.join('، ')}. راجعها في «البيانات»`)}
+  if(exp&&xk&&!d[xk.k]&&!(f.dismissed||[]).includes(exp.date))toast(`لقيت تاريخ انتهاء في «${f.title}»`,'راجعه',()=>confirmExp(f.id,exp.date))}
 async function confirmExp(fid,date){const f=await get('files',fid);if(!f)return;
   sheet(`<h3>تاريخ الانتهاء</h3><p class="note">ده التاريخ اللي اتقرا من الورقة. قارنه بالورقة وعدّله لو فيه غلط.</p><label class="f">تاريخ الانتهاء<input id="ce" type="date" value="${esc(date)}"></label><label class="f">التنبيه<select id="cb">${Object.entries(BEFORE).map(([k,v])=>`<option value="${k}" ${k==='30'?'selected':''}>${v}</option>`).join('')}</select></label><div class="acts"><button class="btn p" data-ok>ضيفه للتنبيهات</button><button class="btn" data-no>مش صح</button></div>`,(s,close)=>{
     s.querySelector('[data-no]').onclick=safe(async()=>{close();const g=await get('files',fid);if(g){g.dismissed=[...(g.dismissed||[]),date];await put('files',g,true)}});
-    s.querySelector('[data-ok]').onclick=safe(async()=>{const d=s.querySelector('#ce').value;if(!d){toast('اختار التاريخ');return}const g=await get('files',fid);if(!g)return close();g.expiry=d;const r=(g.remId&&await get('reminders',g.remId))||{id:uid(),time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+g.title,date:d,before:+s.querySelector('#cb').value,fileId:g.id,done:false,notified:null});await put('reminders',r);g.remId=r.id;await put('files',g);close();toast('اتضاف للتنبيهات ✓');checkDue();render()})})}
+    s.querySelector('[data-ok]').onclick=safe(async()=>{const d=s.querySelector('#ce').value;if(!d){toast('اختار التاريخ');return}const g=await get('files',fid);if(!g)return close();migrate(g);const xk=fieldsOf(g.type).find(x=>x.x);if(xk)g.data[xk.k]=d;g.expiry=d;const r=(g.remId&&await get('reminders',g.remId))||{id:uid(),time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+g.title,date:d,before:+s.querySelector('#cb').value,fileId:g.id,done:false,notified:null});await put('reminders',r);g.remId=r.id;await put('files',g);close();toast('اتضاف للتنبيهات ✓');checkDue();render()})})}
 function summaryOf(ps){const fields=[],dates=[],seen=new Set();for(const p of ps){if(!p.text)continue;const ex=extract(p.text);for(const x of ex.fields){const k=x.value.replace(/\D/g,'')||x.value;if(!seen.has(k)){seen.add(k);fields.push({...x,page:p.name})}}for(const d of ex.dates)if(!dates.some(y=>y.date===d.date))dates.push({...d,page:p.name})}return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}}
 
 /* ========== PDF ========== */
@@ -364,11 +367,11 @@ async function vFile(id){
   <div class="grid2"><button class="btn p" data-scan="cam">${I.scan} صوّر ورقة</button><button class="btn" data-scan="gal">${I.gal} من الصور</button></div>
   <div style="margin-top:10px"><button class="btn wa" style="width:100%;min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button></div>
   ${expBadge(f)?`<div style="margin-top:10px">${expBadge(f)}</div>`:''}
-  ${sumCard(f,ps)}
+  ${dataCard(f)}
   <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==3)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
   <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
-  <h2>البيانات</h2><div class="meta"><div><span>النوع</span><b>${esc(f.type||'—')}</b></div>${f.number?`<div><span>الرقم</span><b>${esc(f.number)}</b></div>`:''}${f.expiry?`<div><span>تاريخ الانتهاء</span><b>${esc(fmtDate(f.expiry))}</b></div>`:''}${f.notes?`<div><span>ملاحظات</span><b>${esc(f.notes)}</b></div>`:''}<div><span>آخر تعديل</span><b>${esc(new Date(f.updated||f.created).toLocaleDateString('ar-EG'))}</b></div></div>
-  <div class="grid2" style="margin-top:12px"><button class="btn" data-edit>تعديل البيانات</button><button class="btn d" data-delf>حذف الملف</button></div>
+  ${sumCard(f,ps)}
+  <div style="margin-top:18px"><button class="btn d" data-delf>حذف الملف</button></div>
   </main>${nav('')}`;
   app.onclick=safe(async e=>{const t=e.target;
     if(t.closest('[data-back]'))return history.length>1?history.back():(location.hash='#');
@@ -379,7 +382,7 @@ async function vFile(id){
     if(t.closest('[data-edit]'))return editFile(f);
     const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('اتنسخ ✓')}catch(_){toast(cp.dataset.copy)}return}
     const se=t.closest('[data-setexp]');if(se)return confirmExp(f.id,se.dataset.setexp);
-    const sn=t.closest('[data-setnum]');if(sn){f.number=sn.dataset.setnum;await put('files',f);toast('اتحفظ كرقم الملف ✓');return render()}
+    if(t.closest('[data-setnum]'))return editFile(f);
     if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';x.ocrErr='';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
     const st_=t.closest('[data-settext]');if(st_){const p=ps.find(x=>x.id===st_.dataset.settext);return showText(p)}
     if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');location.hash='#'}return}
@@ -387,11 +390,15 @@ async function vFile(id){
   });
 }
 
+function dataCard(f){migrate(f);const d=f.data,auto=f.auto||{};const fs=fieldsOf(f.type);const filled=fs.filter(x=>d[x.k]);
+  const row=x=>{const v=d[x.k];const shown=x.t==='date'?fmtDate(v):v;const ni=x.k==='nid'?nidInfo(v):null;return `<div><span>${esc(x.l)}${auto[x.k]===v?' <small style="color:var(--acc)">(اتقرا تلقائي، راجعه)</small>':''}</span><b>${x.t==='date'?esc(shown):`<button class="btn s" data-copy="${esc(v)}" ${x.t==='num'?'dir="ltr"':''} aria-label="نسخ">${esc(shown)}</button>`}${ni?`<br><small style="color:${ni.ok?'var(--mute)':'var(--red)'}">${esc(ni.msg)}</small>`:''}</b></div>`};
+  return `<h2>البيانات</h2><div class="meta">${filled.length?filled.map(row).join(''):`<div><span>لسه مفيش بيانات</span><b></b></div>`}${f.notes?`<div><span>ملاحظات</span><b>${esc(f.notes)}</b></div>`:''}</div>
+  <button class="btn p" style="width:100%;margin-top:10px" data-edit>${filled.length?'تعديل البيانات':'املا البيانات ('+fs.map(x=>x.l).slice(0,3).join('، ')+'…)'}</button>`}
 function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==3));const failed=ps.filter(p=>p.ocr==='fail');
-  if(failed.length&&!pending)return `<h2>ملخص البيانات</h2><div class="section"><p class="note">القراءة التلقائية ما اشتغلتش على الموبايل ده (نسخة ${APP_VER}). السبب: <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;const s=summaryOf(ps);
+  if(failed.length&&!pending)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">القراءة التلقائية ما اشتغلتش على الموبايل ده (نسخة ${APP_VER}). السبب: <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;const s=summaryOf(ps);
   const expSug=s.dates.filter(d=>d.exp&&d.date!==f.expiry);
-  if(!s.fields.length&&!s.dates.length)return `<h2>ملخص البيانات</h2><div class="section"><p class="note">${pending?'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.':'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
-  return `<h2>ملخص البيانات</h2><div class="meta">${s.fields.map(x=>`<div><span>${esc(x.label)}</span><b><button class="btn s" data-copy="${esc(x.value)}" style="direction:ltr" aria-label="نسخ">${esc(x.value)}</button>${f.number===x.value?'':` <button class="btn s" data-setnum="${esc(x.value)}">اعتمده</button>`}</b></div>`).join('')}
+  if(!s.fields.length&&!s.dates.length)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">${pending?'بيقرا الأوراق دلوقتي… الملخص هيظهر هنا بعد ثواني.':'ملقتش أرقام أو تواريخ واضحة في الأوراق. صوّرها في نور كويس ومن غير ميل.'}</p>${pending?'':'<button class="btn s" data-reocr>اقرأ الأوراق تاني</button>'}</div>`;
+  return `<h2>اللي اتقرا من الورق</h2><div class="meta">${s.fields.map(x=>`<div><span>${esc(x.label)}</span><b><button class="btn s" data-copy="${esc(x.value)}" style="direction:ltr" aria-label="نسخ">${esc(x.value)}</button>${Object.values(f.data||{}).includes(x.value)?' ✓':` <button class="btn s" data-setnum>حطه في البيانات</button>`}</b></div>`).join('')}
   ${s.dates.map(d=>`<div><span>${d.exp?'تاريخ انتهاء':'تاريخ في الورقة'}</span><b>${esc(fmtDate(d.date))}${d.date===f.expiry?' ✓ في التنبيهات':` <button class="btn s" data-setexp="${esc(d.date)}">${d.exp?'ضيفه للتنبيهات':'ده تاريخ الانتهاء'}</button>`}</b></div>`).join('')}</div>
   <p class="note">${pending?'لسه بيقرا باقي الأوراق… ':''}القراءة الآلية بتقرا الكلام كويس، لكن الأرقام العربي (١٢٣) ممكن تتقري غلط. راجع أي رقم أو تاريخ على الورقة قبل ما تعتمده.${pending?'':' <button class="btn s" data-reocr>اقرأ تاني</button>'}</p>`}
 function showText(p){sheet(`<h3>النص المقروء من «${esc(p.name)}»</h3><pre style="white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:12px;max-height:50vh;overflow:auto">${esc(p.text||'(مفيش نص)')}</pre><div class="acts"><button class="btn" data-c>قفل</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=c)}
@@ -417,26 +424,55 @@ function viewer(f,ps,pid){
   });
 }
 
-function editFile(f){
-  const isNew=!f;f=f||{id:uid(),title:'',type:TYPES[0],number:'',expiry:'',notes:'',created:Date.now()};
-  sheet(`<h3>${isNew?'ملف جديد':'تعديل الملف'}</h3>
-  <label class="f">اسم الملف<input id="ft" value="${esc(f.title)}" placeholder="مثلاً: البطاقة الضريبية للشركة" maxlength="120"></label>
+/* fields per paper type: k key, l label, t type, p = main number, x = expiry date, s = session date */
+const FIELDS={
+ 'بطاقة شخصية':[{k:'name',l:'الاسم'},{k:'nid',l:'الرقم القومي',t:'num',p:1},{k:'address',l:'العنوان'},{k:'serial',l:'رقم البطاقة (اللي جنب الصورة)'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'سارية حتى',t:'date',x:1}],
+ 'سجل تجاري':[{k:'company',l:'اسم المنشأة'},{k:'crNo',l:'رقم السجل',t:'num',p:1},{k:'office',l:'مكتب السجل'},{k:'activity',l:'النشاط'},{k:'capital',l:'رأس المال',t:'num'},{k:'issue',l:'تاريخ القيد',t:'date'},{k:'expiry',l:'تاريخ التجديد',t:'date',x:1}],
+ 'بطاقة ضريبية':[{k:'company',l:'اسم الممول'},{k:'taxNo',l:'رقم التسجيل الضريبي',t:'num',p:1},{k:'office',l:'المأمورية'},{k:'fileNo',l:'رقم الملف'},{k:'activity',l:'النشاط'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
+ 'قضية':[{k:'caseNo',l:'رقم القضية',t:'num',p:1},{k:'year',l:'لسنة',t:'num'},{k:'court',l:'المحكمة'},{k:'circuit',l:'الدائرة'},{k:'parties',l:'الخصوم'},{k:'lawyer',l:'المحامي'},{k:'session',l:'الجلسة الجاية',t:'date',s:1}],
+ 'رخصة':[{k:'kind',l:'نوع الرخصة'},{k:'number',l:'رقم الرخصة',t:'num',p:1},{k:'holder',l:'باسم'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
+ 'عقد':[{k:'parties',l:'الأطراف'},{k:'subject',l:'موضوع العقد'},{k:'number',l:'رقم العقد',p:1},{k:'value',l:'القيمة',t:'num'},{k:'start',l:'بداية العقد',t:'date'},{k:'expiry',l:'نهاية العقد',t:'date',x:1}],
+ 'جواز سفر':[{k:'name',l:'الاسم'},{k:'passNo',l:'رقم الجواز',p:1},{k:'nid',l:'الرقم القومي',t:'num'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
+ 'أخرى':[{k:'number',l:'الرقم',p:1},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}]};
+const fieldsOf=t=>FIELDS[t]||FIELDS['أخرى'];
+const GOV={'01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية','13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة','19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط','26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد','33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء','88':'خارج الجمهورية'};
+function nidInfo(v){const d=toLatin(v).replace(/\D/g,'');if(d.length!==14)return d?{ok:false,msg:`الرقم القومي لازم يبقى 14 رقم (ده ${d.length})`}:null;const c=d[0]==='2'?1900:d[0]==='3'?2000:0;const y=c+ +d.slice(1,3),m=+d.slice(3,5),dd=+d.slice(5,7);const g=GOV[d.slice(7,9)];const dt=new Date(y,m-1,dd);if(!c||m<1||m>12||dt.getDate()!==dd||dt>new Date())return{ok:false,msg:'الرقم ده مش مطابق لشكل الرقم القومي، راجعه'};return{ok:true,msg:`مواليد ${dt.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}${g?' · '+g:''} · ${(+d[12])%2?'ذكر':'أنثى'}`}}
+function migrate(f){f.data=f.data||{};const fs=fieldsOf(f.type);const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x);if(pk&&f.number&&!f.data[pk.k])f.data[pk.k]=f.number;if(xk&&f.expiry&&!f.data[xk.k])f.data[xk.k]=f.expiry;return f}
+async function syncFile(f,wantRem=true){/* keep number/expiry/reminders in step with the form */
+  const fs=fieldsOf(f.type),d=f.data||{};const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x),sk=fs.find(x=>x.s);
+  f.number=pk?(d[pk.k]||''):(f.number||'');f.expiry=xk?(d[xk.k]||''):'';
+  if(f.expiry&&wantRem){const r=(f.remId&&await get('reminders',f.remId))||{id:uid(),before:30,time:'09:00',repeat:'none'};const ch=r.date!==f.expiry;Object.assign(r,{title:'تجديد '+f.title,date:f.expiry,fileId:f.id,done:ch?false:!!r.done,notified:ch?null:r.notified});await put('reminders',r);f.remId=r.id}
+  else if(f.remId&&!f.expiry){await del('reminders',f.remId).catch(()=>{});f.remId=null}
+  const sd=sk&&d[sk.k];if(sd){const r=(f.sesRemId&&await get('reminders',f.sesRemId))||{id:uid(),before:1,time:'09:00',repeat:'none'};const ch=r.date!==sd;Object.assign(r,{title:'جلسة '+f.title,date:sd,fileId:f.id,done:ch?false:!!r.done,notified:ch?null:r.notified});await put('reminders',r);f.sesRemId=r.id}
+  else if(f.sesRemId&&!sd){await del('reminders',f.sesRemId).catch(()=>{});f.sesRemId=null}}
+function fieldInputs(type,data,sugg){return fieldsOf(type).map(x=>{const v=data[x.k]||'';const sg=(sugg||[]).filter(s=>x.t==='date'?!!s.date:(x.t==='num'||x.p)?!!s.value:false).slice(0,4);
+  const chips=v?'':sg.map(s=>`<button type="button" class="btn s" data-fill="${esc(x.k)}" data-v="${esc(s.date||s.value)}" style="margin:4px 0 0 6px">${esc(s.date?fmtDate(s.date):s.value)}</button>`).join('');
+  return `<label class="f">${esc(x.l)}${x.x?' <small>(هيتعملك تنبيه قبلها بشهر)</small>':''}${x.s?' <small>(هيتعملك تنبيه قبلها بيوم)</small>':''}<input data-k="${esc(x.k)}" ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="numeric" dir="ltr" style="text-align:end"':''} value="${esc(v)}">${x.k==='nid'?'<small class="nidi"></small>':''}${chips?`<span style="display:block;margin-top:4px">اقتراحات من القراءة: ${chips}</span>`:''}</label>`}).join('')}
+async function editFile(f){
+  const isNew=!f;f=migrate(f||{id:uid(),title:'',type:TYPES[0],notes:'',created:Date.now(),data:{}});
+  const ps=isNew?[]:await pagesOf(f.id);const sm=summaryOf(ps);const sugg=[...sm.fields,...sm.dates];
+  sheet(`<h3>${isNew?'ملف جديد':'تعديل البيانات'}</h3>
+  <label class="f">اسم الملف<input id="ft" value="${esc(f.title)}" placeholder="مثلاً: بطاقة أحمد، البطاقة الضريبية للشركة" maxlength="120"></label>
   <label class="f">النوع<select id="fy">${TYPES.map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></label>
-  <div class="row2"><label class="f">الرقم (اختياري)<input id="fn" value="${esc(f.number)}" inputmode="text"></label><label class="f">تاريخ الانتهاء<input id="fe" type="date" value="${esc(f.expiry)}"></label></div>
-  <label class="ck" id="ckw" ${f.expiry?'':'hidden'}><input type="checkbox" id="fr" ${f.remId||isNew?'checked':''}> فكّرني بالتجديد قبلها بشهر</label>
+  <div id="ff"></div>
   <label class="f">ملاحظات<textarea id="fo" placeholder="أي تفاصيل تساعدك في البحث بعدين">${esc(f.notes)}</textarea></label>
+  <p class="note">${isNew?'مش لازم تملا كل الخانات دلوقتي، بعد ما تصوّر الورقة التطبيق هيحاول يملاها لوحده.':''}</p>
   <div class="acts"><button class="btn p" data-ok>${isNew?'إنشاء وتصوير الأوراق':'حفظ'}</button><button class="btn" data-no>إلغاء</button></div>`,(s,close)=>{
-    const ft=s.querySelector('#ft');if(isNew)setTimeout(()=>ft.focus(),250);
-    s.querySelector('#fe').onchange=e=>{s.querySelector('#ckw').hidden=!e.target.value};
+    const ft=s.querySelector('#ft'),fy=s.querySelector('#fy'),ff=s.querySelector('#ff');if(isNew)setTimeout(()=>ft.focus(),250);
+    const collect=()=>{const d={...f.data};ff.querySelectorAll('[data-k]').forEach(i=>{d[i.dataset.k]=i.value.trim()});return d};
+    const nidCheck=()=>{const i=ff.querySelector('[data-k="nid"]'),o=ff.querySelector('.nidi');if(!i||!o)return;const r=nidInfo(i.value);o.textContent=r?r.msg:'';o.style.color=r&&!r.ok?'var(--red)':'var(--pri)'};
+    const draw=()=>{ff.innerHTML=fieldInputs(fy.value,f.data,sugg);nidCheck()};
+    fy.onchange=()=>{f.data=collect();draw()};
+    ff.oninput=e=>{if(e.target.dataset.k==='nid')nidCheck()};
+    ff.onclick=e=>{const b=e.target.closest('[data-fill]');if(!b)return;const i=ff.querySelector(`[data-k="${b.dataset.fill}"]`);i.value=b.dataset.v;b.parentElement.remove();nidCheck()};
+    draw();
     s.querySelector('[data-no]').onclick=close;
     let busyS=false;
     s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const title=ft.value.trim();if(!title){ft.focus();toast('اكتب اسم الملف');return}busyS=true;
-      Object.assign(f,{title,type:s.querySelector('#fy').value,number:s.querySelector('#fn').value.trim(),expiry:s.querySelector('#fe').value,notes:s.querySelector('#fo').value.trim(),updated:Date.now()});
-      const want=f.expiry&&s.querySelector('#fr').checked;
-      if(want){const r=(f.remId&&await get('reminders',f.remId))||{id:uid(),before:30,time:'09:00',repeat:'none'};Object.assign(r,{title:'تجديد '+title,date:f.expiry,fileId:f.id,done:false,notified:r.date===f.expiry?r.notified:null});await put('reminders',r);f.remId=r.id}
-      else if(f.remId){await del('reminders',f.remId).catch(()=>{});f.remId=null}
-      await put('files',f);close();
-      if(isNew){location.hash='#f-'+f.id;toast('اتعمل الملف ✓','صوّر أول ورقة',()=>startScan(f.id,'cam'))}else render()});
+      try{f.data=collect();const auto=f.auto||{};for(const k in auto)if(f.data[k]!==auto[k])delete auto[k];f.auto=auto;
+      Object.assign(f,{title,type:fy.value,notes:s.querySelector('#fo').value.trim(),updated:Date.now()});
+      await syncFile(f);await put('files',f);close();
+      if(isNew){location.hash='#f-'+f.id;toast('اتعمل الملف ✓','صوّر أول ورقة',()=>startScan(f.id,'cam'))}else{toast('اتحفظ ✓');render()}}finally{busyS=false}});
   });
 }
 
@@ -491,7 +527,7 @@ async function results(){
   const fileById=Object.fromEntries(files.map(f=>[f.id,f]));
   const match=txt=>{const n=norm(txt);return terms.every(t=>n.includes(t))};
   if(!terms.length){res.innerHTML=files.length?`<h2>كل الملفات (${files.length})</h2><div class="list">${(await Promise.all(files.sort((a,b)=>a.title.localeCompare(b.title,'ar')).map(fileCard))).join('')}</div>`:'<div class="empty">لسه مفيش ملفات تتبحث فيها</div>';return}
-  const fr=files.filter(f=>match([f.title,f.type,f.number,f.notes].join(' ')));const fid=new Set(fr.map(f=>f.id));
+  const fr=files.filter(f=>match([f.title,f.type,f.number,f.notes,...Object.values(f.data||{})].join(' ')));const fid=new Set(fr.map(f=>f.id));
   const pr=pages.filter(p=>fileById[p.fileId]&&!fr.includes(fileById[p.fileId])&&match(p.name+' '+fileById[p.fileId].title+' '+toLatin(p.text||''))).slice(0,30);
   const pn=pages.filter(p=>fileById[p.fileId]&&match(p.name+' '+toLatin(p.text||''))&&fr.includes(fileById[p.fileId])).slice(0,30);
   const rr=rems.filter(r=>!r.done&&match(r.title+' '+(r.notes||'')+' '+(fileById[r.fileId]?.title||'')));
