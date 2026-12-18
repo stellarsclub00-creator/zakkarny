@@ -134,7 +134,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.1';
+const APP_VER='2.2';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -255,11 +255,17 @@ function findCard(c){const k=Math.min(1,420/Math.max(c.width,c.height)),w=Math.r
   for(let xx=1;xx<w-1;xx++){let sm=0;for(let y=y0;y<y1;y++)sm+=g[y*w+xx+1]-g[y*w+xx-1];col[xx]=Math.abs(sm)/(y1-y0)}
   const cands=(arr,lo,hi)=>{const out=[];for(let i=Math.max(2,Math.round(lo));i<Math.min(arr.length-2,Math.round(hi));i++){const v=arr[i];if(v>=5&&v>=arr[i-1]&&v>=arr[i+1]&&v>=arr[i-2]&&v>=arr[i+2])out.push({i,s:v})}return out.sort((p,q)=>q.s-p.s).slice(0,5)};
   return{w,h,k,T:cands(row,0,h*.48),B:cands(row,h*.52,h),Lf:cands(col,0,w*.48),R:cands(col,w*.52,w)}}
-function cropCard(c,mg){const f=findCard(c);const fx=mg/(1+2*mg);let best=null;
+function cardRect(c,mg){const f=findCard(c);const fx=mg/(1+2*mg);let best=null;
   for(const t of f.T)for(const b of f.B)for(const l of f.Lf)for(const r of f.R){const cw=r.i-l.i,ch=b.i-t.i;if(cw<f.w*.45||ch<=0)continue;const ratio=cw/ch;if(ratio<1.42||ratio>1.78)continue;
     const sc=(Math.min(t.s,40)+Math.min(b.s,40)+Math.min(l.s,40)+Math.min(r.s,40))*Math.exp(-(((ratio-1.586)/.09)**2))*Math.sqrt(cw*ch/(f.w*f.h));if(!best||sc>best.sc)best={sc,x:l.i,y:t.i,w:cw,h:ch}}
-  const r=best?{x:best.x/f.k,y:best.y/f.k,w:best.w/f.k,h:best.h/f.k}:{x:c.width*fx,y:c.height*fx,w:c.width*(1-2*fx),h:c.height*(1-2*fx)};
-  const o=document.createElement('canvas');o.width=Math.round(r.w);o.height=Math.round(r.h);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,r.x,r.y,r.w,r.h,0,0,o.width,o.height);o.found=!!best;return o}
+  const fr={x:c.width*fx,y:c.height*fx,w:c.width*(1-2*fx),h:c.height*(1-2*fx)};
+  if(!best)return fr;const r={x:best.x/f.k,y:best.y/f.k,w:best.w/f.k,h:best.h/f.k};
+  /* trust it only if it overlaps the frame well (the card should be roughly where the frame was) */
+  const ix=Math.max(0,Math.min(r.x+r.w,fr.x+fr.w)-Math.max(r.x,fr.x)),iy=Math.max(0,Math.min(r.y+r.h,fr.y+fr.h)-Math.max(r.y,fr.y));
+  return ix*iy>=.55*fr.w*fr.h&&r.w*r.h>=.5*fr.w*fr.h?r:fr}
+function cropCard(c,mg){const r=cardRect(c,mg);const o=document.createElement('canvas');o.width=Math.round(r.w);o.height=Math.round(r.h);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,r.x,r.y,r.w,r.h,0,0,o.width,o.height);return o}
+function sameView(a,b){const sm=c=>{const t=document.createElement('canvas');t.width=48;t.height=32;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,48,32);const d=x.getImageData(0,0,48,32).data,g=new Float32Array(48*32);for(let i=0;i<g.length;i++)g[i]=d[i*4]+d[i*4+1]+d[i*4+2];const m=g.reduce((s,v)=>s+v,0)/g.length;let n=0;for(let i=0;i<g.length;i++){g[i]-=m;n+=g[i]*g[i]}n=Math.sqrt(n)||1;return g.map(v=>v/n)};
+  const p=sm(a),q=sm(b);let r=0;for(let i=0;i<p.length;i++)r+=p[i]*q[i];return r>.85}
 async function openCamera(fileId,tpl,ftype){let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
   catch(e){console.warn('cam',e);if(/NotAllowed|Permission|NotFound/i.test(e&&e.name))localStorage.noCam='1';return false}
@@ -286,11 +292,13 @@ async function openCamera(fileId,tpl,ftype){let stream;
     else if(a==='shot'){if(shooting||!v.videoWidth)return;shooting=true;
       const W=vw.clientWidth,H=vw.clientHeight,VW=v.videoWidth,VH=v.videoHeight,k=Math.max(W/VW,H/VH),ox=(W-VW*k)/2,oy=(H-VH*k)/2;
       const mg=tpl==='doc'?0:.12;let sx=(box.x-ox)/k-box.w/k*mg,sy=(box.y-oy)/k-box.h/k*mg,sw=box.w/k*(1+2*mg),sh=box.h/k*(1+2*mg);sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(VW-sx,sw);sh=Math.min(VH-sy,sh);
-      const nr={x:sx/VW,y:sy/VH,w:sw/VW,h:sh/VH};let c=null;const wait=busy('بيصوّر…');
-      try{c=await stillPhoto(track,VW,VH,nr)}catch(err){console.warn('still',err)}
-      if(!c){const m=Math.min(1,3000/Math.max(sw,sh));c=document.createElement('canvas');c.width=Math.round(sw*m);c.height=Math.round(sh*m);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height)}
-      if(tpl!=='doc'){try{c=cropCard(c,mg)}catch(err){console.warn('card',err)}}
-      wait();const keep=tpl;close();openEditor(c,{tpl:keep==='doc'?'':keep})}};
+      const nr={x:sx/VW,y:sy/VH,w:sw/VW,h:sh/VH};const wait=busy('بيصوّر…');
+      /* video frame first (always matches what was on screen) */
+      const m0=Math.min(1,3000/Math.max(sw,sh));let c=document.createElement('canvas');c.width=Math.round(sw*m0);c.height=Math.round(sh*m0);{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height)}
+      /* sharper still photo, used only if it shows the same thing as the frame */
+      try{const p=await stillPhoto(track,VW,VH,nr);if(p&&p.width>c.width*1.15&&sameView(c,p))c=p}catch(err){console.warn('still',err)}
+      let rect=null;if(tpl!=='doc'){try{rect=cardRect(c,mg)}catch(err){console.warn('card',err)}}
+      wait();const keep=tpl;close();openEditor(c,{tpl:keep==='doc'?'':keep,rect})}};
   return true}
 $('#cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&scanCtx)openEditor(f)};
 $('#gal').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length&&scanCtx){scanCtx.queue=fs.slice(1);openEditor(fs[0])}};
@@ -300,7 +308,7 @@ async function openEditor(file,opt={}){
   try{src=file instanceof HTMLCanvasElement?file:await loadImage(file)}catch(e){done();toast('مش قادر أفتح الصورة، جرّب تاني');return}
   done();
   const count=(await pagesOf(scanCtx.fileId)).length;
-  let mode='orig',rect={x:0,y:0,w:src.width,h:src.height};
+  let mode='orig',rect=opt.rect?{x:Math.max(0,opt.rect.x),y:Math.max(0,opt.rect.y),w:Math.min(src.width,opt.rect.w),h:Math.min(src.height,opt.rect.h)}:{x:0,y:0,w:src.width,h:src.height};
   const ov=document.createElement('div');ov.className='ov';
   ov.innerHTML=`<div class="bar"><button class="ib" data-a="cancel" aria-label="إلغاء">${I.x}</button><input class="nm" value="${esc('ورقة '+(count+1))}" aria-label="اسم الورقة"><button class="ib" data-a="rot" aria-label="تدوير">${I.rot}</button></div>
   <div class="stage"><div class="wrap"><canvas></canvas><div class="crop"><i data-c="0"></i><i data-c="1"></i><i data-c="2"></i><i data-c="3"></i></div></div></div>
