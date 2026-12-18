@@ -1,7 +1,7 @@
-const V='zakkarny-v9';
+const V='zakkarny-v10';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='zakkarny-ocr').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='zakkarny-ocr'&&k!=='zakkarny-dl').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
@@ -9,6 +9,8 @@ self.addEventListener('fetch',e=>{
   if(u.pathname.includes('/ocr/')||u.host.includes('fonts.g')){
     e.respondWith(caches.open('zakkarny-ocr').then(async c=>{const hit=await c.match(r);if(hit)return hit;const res=await fetch(r);if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}));return}
   if(u.origin!==location.origin)return;
+  // files the app saved for download (real https link: works where blob: downloads don't)
+  if(u.pathname.includes('/dl/')){e.respondWith(caches.open('zakkarny-dl').then(c=>c.match(r,{ignoreSearch:true})).then(h=>h||new Response('الملف ده مش موجود، نزّله تاني من التطبيق',{status:404,headers:{'Content-Type':'text/plain; charset=utf-8'}})));return}
   // app shell: network-first so updates arrive, cache when offline
   // app shell: fresh from network, but never wait more than 3 s when a cached copy exists
   e.respondWith((async()=>{const cached=await caches.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await caches.match('index.html'):null);

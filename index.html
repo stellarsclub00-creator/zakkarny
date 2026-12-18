@@ -134,7 +134,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='1.9';
+const APP_VER='2.0';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -213,20 +213,19 @@ function buildIcs(rems,files){const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad
     L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT')}
   L.push('END:VCALENDAR');const enc=new TextEncoder();const fold=l=>{if(enc.encode(l).length<=73)return l;let out='',cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}return out+cur};return L.map(fold).join('\r\n')}
 async function toCalendar(rems){if(!rems.length){toast('مفيش مواعيد');return}const files=await all('files');const name=rems.length===1?safeName(rems[0].title)+'.ics':'مواعيد-ذكرني.ics';const file=new File([buildIcs(rems,files)],name,{type:'text/calendar'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
   for(const r of rems){r.cal=r.date;await put('reminders',r,true)}
-  sheet(`<h3>خطوة أخيرة: افتح الملف</h3><p class="note">اتنزّل ملف <b dir="ltr">${esc(name)}</b>. افتحه من إشعار التنزيل أو من «الملفات ← التنزيلات»، واختار <b>التقويم</b> واضغط حفظ/استيراد. بعدها التقويم هيرنّ في معاد كل تنبيه حتى لو التطبيق مقفول أو النت فاصل.</p><div class="acts"><button class="btn p" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();render()})}
+  await saveFiles([file],'نزّل الملف ده وافتحه من إشعار التنزيل أو من «الملفات ← التنزيلات»، واختار <b>التقويم</b> واضغط حفظ/استيراد. بعدها التقويم هيرنّ في معاد كل تنبيه حتى لو التطبيق مقفول.',render)}
 let swReg=null;
 async function notify(title,body,tag){try{if(!('Notification'in window)||Notification.permission!=='granted')return false;const o={body,tag,dir:'rtl',lang:'ar',icon:'icon-192.png',badge:'icon-192.png'};if(swReg)await swReg.showNotification(title,o);else new Notification(title,o);return true}catch(e){return false}}
 async function checkDue(){if(!db)return;try{const now=Date.now();for(const r of await activeRems()){const at=parseDate(r.date,r.time).getTime()-(+r.before||0)*864e5;if(now>=at&&r.notified!==r.date){const n=dayDiff(r.date);await notify('ذكّرني: '+r.title,(n<=0?'الميعاد '+relDay(n):'الميعاد '+relDay(n)+' – '+fmtDate(r.date)),r.id);r.notified=r.date;await put('reminders',r,true)}}updateBadge()}catch(e){console.error(e)}}
 async function updateBadge(){try{const n=(await activeRems()).filter(r=>remState(r)==='late').length;const b=document.querySelector('nav.bn a[href="#rem"] i');if(b){b.textContent=n;b.hidden=!n}if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
 
 /* ========== image / scan ========== */
-async function loadImage(file){const max=2400;let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('الصورة مش مقروءة'));im.src=URL.createObjectURL(file)})}const w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
+async function loadImage(file){const max=3000;let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('الصورة مش مقروءة'));im.src=URL.createObjectURL(file)})}const w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(src.close)src.close();return c}
 function rotate(c){const o=document.createElement('canvas');o.width=c.height;o.height=c.width;const x=o.getContext('2d');x.translate(o.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return o}
 function filterCanvas(ctx,w,h,mode){if(mode==='orig')return;const d=ctx.getImageData(0,0,w,h),a=d.data,hist=new Uint32Array(256),n=w*h;for(let i=0;i<a.length;i+=4)hist[(a[i]*77+a[i+1]*150+a[i+2]*29)>>8]++;const pct=p=>{let s=0,t=n*p;for(let v=0;v<256;v++){s+=hist[v];if(s>=t)return v}return 255};if(mode==='doc'){const o=ocrPrep(ctx.canvas,true);ctx.drawImage(o,0,0);return}const lo=pct(.01),hi=Math.max(lo+40,pct(.99));const sc=255/(hi-lo);for(let i=0;i<a.length;i+=4){const L=(a[i]*77+a[i+1]*150+a[i+2]*29)>>8;let v=(L-lo)*sc;v=v<0?0:v>255?255:v;if(mode==='doc'){let t=v/255;t=t*t*(3-2*t);t=t>.82?1:t;v=t*255;a[i]=a[i+1]=a[i+2]=v}else if(mode==='gray'){a[i]=a[i+1]=a[i+2]=v}else{const k=L?v/L:1;a[i]=Math.min(255,a[i]*k);a[i+1]=Math.min(255,a[i+1]*k);a[i+2]=Math.min(255,a[i+2]*k)}}ctx.putImageData(d,0,0)}
 const toBlob=(c,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('تعذر حفظ الصورة')),'image/jpeg',q));
-async function renderOut(src,rect,mode){const max=1800,k=Math.min(1,max/Math.max(rect.w,rect.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(rect.w*k));c.height=Math.max(1,Math.round(rect.h*k));const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,rect.x,rect.y,rect.w,rect.h,0,0,c.width,c.height);filterCanvas(x,c.width,c.height,mode);const blob=await toBlob(c,.85);const tk=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*tk);t.height=Math.round(c.height*tk);t.getContext('2d').drawImage(c,0,0,t.width,t.height);const thumb=await toBlob(t,.7);return{blob,thumb,w:c.width,h:c.height}}
+async function renderOut(src,rect,mode){const max=2600,k=Math.min(1,max/Math.max(rect.w,rect.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(rect.w*k));c.height=Math.max(1,Math.round(rect.h*k));const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,rect.x,rect.y,rect.w,rect.h,0,0,c.width,c.height);filterCanvas(x,c.width,c.height,mode);const blob=await toBlob(c,.9);const tk=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*tk);t.height=Math.round(c.height*tk);t.getContext('2d').drawImage(c,0,0,t.width,t.height);const thumb=await toBlob(t,.7);return{blob,thumb,w:c.width,h:c.height}}
 
 let scanCtx=null; /* {fileId, queue:[]} */
 let camOK=false;
@@ -238,8 +237,18 @@ async function startScan(fileId,from,tpl){scanCtx={fileId,queue:[]};
 /* card zones, as parts of the card (x,y,w,h), Egyptian ID front */
 const IDZ={photo:[.03,.06,.30,.58],name:[.36,.15,.64,.26],address:[.36,.38,.64,.27],nid:[.34,.68,.66,.25],serial:[0,.84,.44,.16]};
 const CAMT={'card-f':'بطاقة (الوش)','card-b':'بطاقة (الضهر)','doc':'ورقة'};
+/* full-resolution still from the camera (sharper than a video frame); null if not possible */
+async function stillPhoto(track,VW,VH,nr){if(!window.ImageCapture)return null;const ic=new ImageCapture(track);let opt={};
+  try{const pc=await ic.getPhotoCapabilities();if(pc&&pc.imageWidth&&pc.imageWidth.max)opt={imageWidth:pc.imageWidth.max,imageHeight:pc.imageHeight.max}}catch(e){}
+  const blob=await Promise.race([ic.takePhoto(opt),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),6000))]);
+  const bm=await createImageBitmap(blob,{imageOrientation:'from-image'});let PW=bm.width,PH=bm.height;
+  if((PW>PH)!==(VW>VH)){bm.close&&bm.close();return null}
+  /* the video shows the centre of the photo when their shapes differ */
+  const rv=VW/VH,rp=PW/PH;let fx=0,fy=0,fw=PW,fh=PH;if(rp>rv){fw=PH*rv;fx=(PW-fw)/2}else{fh=PW/rv;fy=(PH-fh)/2}
+  const sx=fx+nr.x*fw,sy=fy+nr.y*fh,sw=nr.w*fw,sh=nr.h*fh;if(sw<VW*nr.w){bm.close&&bm.close();return null}
+  const m=Math.min(1,3000/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*m);c.height=Math.round(sh*m);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,sx,sy,sw,sh,0,0,c.width,c.height);bm.close&&bm.close();return c}
 async function openCamera(fileId,tpl,ftype){let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}})}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:2160}}})}
   catch(e){console.warn('cam',e);if(/NotAllowed|Permission|NotFound/i.test(e&&e.name))localStorage.noCam='1';return false}
   const track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   let torch=false;const canTorch=!!(track.getCapabilities&&track.getCapabilities().torch);
@@ -264,8 +273,10 @@ async function openCamera(fileId,tpl,ftype){let stream;
     else if(a==='shot'){if(shooting||!v.videoWidth)return;shooting=true;
       const W=vw.clientWidth,H=vw.clientHeight,VW=v.videoWidth,VH=v.videoHeight,k=Math.max(W/VW,H/VH),ox=(W-VW*k)/2,oy=(H-VH*k)/2;
       let sx=(box.x-ox)/k,sy=(box.y-oy)/k,sw=box.w/k,sh=box.h/k;sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(VW-sx,sw);sh=Math.min(VH-sy,sh);
-      const m=Math.min(1,2400/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*m);c.height=Math.round(sh*m);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
-      const keep=tpl;close();openEditor(c,{tpl:keep==='doc'?'':keep})}};
+      const nr={x:sx/VW,y:sy/VH,w:sw/VW,h:sh/VH};let c=null;const wait=busy('بيصوّر…');
+      try{c=await stillPhoto(track,VW,VH,nr)}catch(err){console.warn('still',err)}
+      if(!c){const m=Math.min(1,3000/Math.max(sw,sh));c=document.createElement('canvas');c.width=Math.round(sw*m);c.height=Math.round(sh*m);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height)}
+      wait();const keep=tpl;close();openEditor(c,{tpl:keep==='doc'?'':keep})}};
   return true}
 $('#cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&scanCtx)openEditor(f)};
 $('#gal').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length&&scanCtx){scanCtx.queue=fs.slice(1);openEditor(fs[0])}};
@@ -284,7 +295,7 @@ async function openEditor(file,opt={}){
   document.body.append(ov);
   const cv=ov.querySelector('canvas'),crop=ov.querySelector('.crop'),stage=ov.querySelector('.stage');
   let scale=1;
-  function draw(){const sw=stage.clientWidth-36,sh=stage.clientHeight-36;scale=Math.min(sw/src.width,sh/src.height,1);const w=Math.max(1,Math.round(src.width*scale)),h=Math.max(1,Math.round(src.height*scale));cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);filterCanvas(x,w,h,mode);cv.style.width=w+'px';cv.style.height=h+'px';place()}
+  function draw(){const sw=stage.clientWidth-36,sh=stage.clientHeight-36;scale=Math.min(sw/src.width,sh/src.height,1);const w=Math.max(1,Math.round(src.width*scale)),h=Math.max(1,Math.round(src.height*scale));const dpr=Math.min(3,window.devicePixelRatio||1),pw=Math.min(src.width,Math.round(w*dpr)),ph=Math.min(src.height,Math.round(h*dpr));cv.width=pw;cv.height=ph;const x=cv.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,pw,ph);filterCanvas(x,pw,ph,mode);cv.style.width=w+'px';cv.style.height=h+'px';place()}
   function place(){crop.style.left=rect.x*scale+'px';crop.style.top=rect.y*scale+'px';crop.style.width=rect.w*scale+'px';crop.style.height=rect.h*scale+'px';const hs=crop.querySelectorAll('i');const pos=[[0,0],[1,0],[1,1],[0,1]];hs.forEach((el,i)=>{el.style.left=pos[i][0]*100+'%';el.style.top=pos[i][1]*100+'%'})}
   function setMode(m){mode=m;ov.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));draw()}
   /* corner drag */
@@ -361,7 +372,8 @@ async function readZones(w,raw,prep){const z={},cs=[raw,prep];
   finally{try{await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''})}catch(e){}}
   return z}
 const ocrScore=r=>{const t=r.data.text||'';const n=(t.match(/[\u0621-\u064A\u0660-\u0669\u06F0-\u06F9A-Za-z0-9]/g)||[]).length;return (r.data.confidence||0)*Math.min(1,n/60)};
-async function ocrBest(w,blob,p={}){const src=await loadImage(blob);let best=null,g0=0;
+function fitMax(c,max){const k=max/Math.max(c.width,c.height);if(k>=1)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o}
+async function ocrBest(w,blob,p={}){const src=fitMax(await loadImage(blob),1800);let best=null,g0=0;
   const degs=p.noRot?[0]:p.tpl?[0,180]:[0,90,270,180];
   for(const deg of degs){const cv=ocrPrep(ocrCanvas(src,deg));const r=await w.recognize(cv,{},{text:true,blocks:true});const g=goodWords(r),sc=ocrScore(r);if(deg===0)g0=g;
     if(!best||g>best.g||(g===best.g&&sc>best.sc))best={g,sc,deg,text:r.data.text||'',cv};
@@ -370,7 +382,7 @@ async function ocrBest(w,blob,p={}){const src=await loadImage(blob);let best=nul
   const raw=ocrCanvas(src,best.deg);{const r=await w.recognize(raw,{},{text:true,blocks:true});const g=goodWords(r);if(g>=best.g)best={...best,g,text:r.data.text||''}}
   if(p.tpl==='card-f'&&p.idCard){let cv=best.cv;if(!cv)cv=ocrPrep(ocrCanvas(src,best.deg));best.zones=await readZones(w,raw,cv)}
   best.cv=null;return best}
-async function rotateStored(blob,deg){const c=rotN(await loadImage(blob),deg);const b=await toBlob(c,.85);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{blob:b,thumb:await toBlob(t,.7),w:c.width,h:c.height}}
+async function rotateStored(blob,deg){const c=rotN(await loadImage(blob),deg);const b=await toBlob(c,.9);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{blob:b,thumb:await toBlob(t,.7),w:c.width,h:c.height}}
 async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
   ocrWorker=await Tesseract.createWorker(['Arabic'],1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/',location.href).href,langPath:new URL('ocr/lang',location.href).href,gzip:true,workerBlobURL:false});return ocrWorker}
 async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(ocrIdle);
@@ -398,6 +410,17 @@ function summaryOf(ps){const fields=[],dates=[],seen=new Set();for(const p of ps
 /* ========== PDF ========== */
 async function makePdf(pages){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));const n=pages.length,N=3+n*3;const kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' ');offs[1]=len;push('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');offs[2]=len;push(`2 0 obj\n<</Type/Pages/Kids[${kids}]/Count ${n}>>\nendobj\n`);for(let i=0;i<n;i++){const p=pages[i],pid=3+i*3,cid=pid+1,iid=pid+2;const W=595,H=Math.round(595*p.h/p.w);const img=new Uint8Array(await p.blob.arrayBuffer());offs[pid]=len;push(`${pid} 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</Im0 ${iid} 0 R>>>>/Contents ${cid} 0 R>>\nendobj\n`);const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;offs[cid]=len;push(`${cid} 0 obj\n<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);offs[iid]=len;push(`${iid} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`);push(img);push('\nendstream\nendobj\n')}const xo=len;let x=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';push(x);push(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
 
+/* ========== save to phone ========== */
+async function dlLinks(files){const out=[];let c=null;try{if(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches){c=await caches.open('zakkarny-dl');for(const k of await c.keys())await c.delete(k)}}catch(e){c=null}
+  for(const f of files){const blobUrl=URL.createObjectURL(f);let swUrl='';
+    if(c){try{swUrl=new URL('dl/'+uid()+'/'+encodeURIComponent(f.name),location.href).href;await c.put(swUrl,new Response(f,{headers:{'Content-Type':f.type||'application/octet-stream','Content-Length':String(f.size),'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)}}))}catch(e){swUrl=''}}
+    out.push({name:f.name,blobUrl,swUrl})}
+  setTimeout(()=>out.forEach(o=>URL.revokeObjectURL(o.blobUrl)),600000);return out}
+function dlButtons(ls){return ls.map(o=>`<div style="margin:10px 0"><p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere;margin:0 0 6px">${esc(o.name)}</p><div class="acts" style="margin:0">${o.swUrl?`<a class="btn p" data-dl href="${esc(o.swUrl)}">⬇ نزّله</a><a class="btn" href="${esc(o.blobUrl)}" download="${esc(o.name)}">نزّله بطريقة تانية</a>`:`<a class="btn p" data-dl href="${esc(o.blobUrl)}" download="${esc(o.name)}">⬇ نزّله</a>`}<a class="btn" href="${esc(o.blobUrl)}" target="_blank" rel="noopener">افتحه</a></div></div>`).join('')}
+async function saveFiles(files,intro,after){const ls=await dlLinks(files);
+  sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${dlButtons(ls)}
+  <p class="note">دوس «نزّله» والملف هيروح في <b>التنزيلات (Download)</b>. لو ما نزلش، جرّب «نزّله بطريقة تانية» أو دوس «افتحه» وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(after)after()})}
+
 /* ========== share ========== */
 async function shareFiles(files,text,waNum,opts){opts=opts||{};
   if(navigator.share){
@@ -405,12 +428,12 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
     if(can){try{await navigator.share({files,text});return 'shared'}catch(e){if(e&&e.name==='AbortError')return false;console.warn(e)}}
   }
   /* fallback: save to the phone's Downloads, then guide to WhatsApp */
-  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+  const ls=await dlLinks(files);
   const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send?text='+encodeURIComponent('📎 '+files.map(f=>f.name).join('، '));
-  sheet(`<h3>الملف اتحفظ على الموبايل ✓</h3>
-  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة، فالملف اتحفظ في <b>التنزيلات (Download)</b> باسم:</p>
-  <p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere">${files.map(f=>esc(f.name)).join('<br>')}</p>
-  <p class="note">دلوقتي: افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
+  sheet(`<h3>ابعته على واتساب في خطوتين</h3>
+  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة. <b>1)</b> دوس «نزّله» عشان الملف يتحفظ في التنزيلات (Download):</p>
+  ${dlButtons(ls)}
+  <p class="note"><b>2)</b> افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
   <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
   <p class="note" style="margin-top:12px">عشان الإرسال يبقى بزرار واحد، افتح التطبيق من <b>Google Chrome</b> أو <b>Microsoft Edge</b> بدل متصفح هواوي.</p>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()});
   return 'downloaded';
@@ -421,7 +444,8 @@ function shareMenu(file,pages){
   sheet(`<h3>إرسال «${esc(file.title)}»</h3>
   <button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
   <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>
-  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();await sendPages(file,pages,k,pdfP)})});
+  <button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ PDF في التنزيلات من غير إرسال</small></span></button>
+  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})])}await sendPages(file,pages,k,pdfP)})});
 }
 async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title)}
 
@@ -506,7 +530,7 @@ function viewer(f,ps,pid){
   const closeNav=pushLayer(()=>ov.remove());
   function show(){const p=ps[i];ov.innerHTML=`<div class="bar"><button class="ib" data-a="x" aria-label="إغلاق">${I.x}</button><span class="grow">${esc(p.name)} <small style="opacity:.6">(${i+1}/${ps.length})</small></span>${ps.length>1?`<button class="ib" data-a="prev" aria-label="السابقة">→</button><button class="ib" data-a="nxt" aria-label="التالية">←</button>`:''}</div>
   <div class="vw"><img src="${url(p.id,p.blob)}" alt="${esc(p.name)}"></div>
-  <div class="bot"><button class="btn wa" data-a="send">${I.send} إرسال</button><button class="btn" data-a="rot">${I.rot} لف الصورة</button><button class="btn" data-a="ren">تغيير الاسم</button>${p.text?'<button class="btn" data-a="txt">النص المقروء</button>':''}<button class="btn" data-a="first">خليها الأولى</button><button class="btn" data-a="del" style="color:#ff8a7a">حذف</button></div>`}
+  <div class="bot"><button class="btn wa" data-a="send">${I.send} إرسال</button><button class="btn" data-a="dl">⬇ تنزيل</button><button class="btn" data-a="rot">${I.rot} لف الصورة</button><button class="btn" data-a="ren">تغيير الاسم</button>${p.text?'<button class="btn" data-a="txt">النص المقروء</button>':''}<button class="btn" data-a="first">خليها الأولى</button><button class="btn" data-a="del" style="color:#ff8a7a">حذف</button></div>`}
   show();
   ov.onclick=safe(async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a){if(e.target.tagName==='IMG')ov.querySelector('.vw').classList.toggle('z');return}const p=ps[i];
     if(a==='x')closeNav();
@@ -514,6 +538,7 @@ function viewer(f,ps,pid){
     else if(a==='nxt'){i=(i+1)%ps.length;show()}
     else if(a==='send'){const done=busy('بيجهز…');const fl=new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'});done();await shareFiles([fl],f.title+' – '+p.name)}
     else if(a==='txt')showText(p);
+    else if(a==='dl'){await saveFiles([new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'})])}
     else if(a==='rot'){const done=busy('بيلف الصورة…');try{const r=await rotateStored(p.blob,90);Object.assign(p,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h});const cur=await get('pages',p.id);if(cur){Object.assign(cur,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h,ocr:'pending',noRot:true,tpl:cur.tpl&&''});await put('pages',cur);setTimeout(runOcrQueue,300)}dropUrl(p.id)}finally{done()}show();render()}
     else if(a==='ren'){sheet(`<h3>اسم الورقة</h3><label class="f">الاسم<input id="rn" value="${esc(p.name)}"></label><div class="acts"><button class="btn p" data-ok>حفظ</button></div>`,(s,c)=>{const inp=s.querySelector('#rn');inp.focus();inp.select();const ok=async()=>{p.name=inp.value.trim()||p.name;await put('pages',p);c();show();render()};s.querySelector('[data-ok]').onclick=safe(ok);inp.onkeydown=e=>{if(e.key==='Enter')ok()}})}
     else if(a==='first'){p.order=Math.min(...ps.map(x=>x.order))-1;await put('pages',p);ps.sort((x,y)=>x.order-y.order);i=0;show();render();toast('بقت الورقة الأولى')}
