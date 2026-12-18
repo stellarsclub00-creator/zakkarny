@@ -134,7 +134,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.4';
+const APP_VER='2.5';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -517,7 +517,7 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   }
   /* fallback: save to the phone's Downloads, then guide to WhatsApp */
   const ls=await dlLinks(files);
-  const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send?text='+encodeURIComponent('📎 '+files.map(f=>f.name).join('، '));
+  const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send';
   sheet(`<h3>ابعته على واتساب في خطوتين</h3>
   <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة. <b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:</p>
   ${dlButtons(ls)}
