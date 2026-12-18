@@ -134,7 +134,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.3';
+const APP_VER='2.4';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,10 +238,10 @@ async function startScan(fileId,from,tpl){scanCtx={fileId,queue:[]};
 const IDZ={photo:[.01,.02,.27,.58],name:[.38,.25,.61,.22],address:[.34,.47,.65,.21],nid:[.33,.73,.66,.18],serial:[.02,.88,.36,.12]};
 const CAMT={'card-f':'بطاقة (الوش)','card-b':'بطاقة (الضهر)','doc':'ورقة'};
 /* full-resolution still from the camera (sharper than a video frame); null if not possible */
-async function stillPhoto(track,VW,VH,nr){if(!window.ImageCapture)return null;const ic=new ImageCapture(track);let opt={};
-  try{const pc=await ic.getPhotoCapabilities();if(pc&&pc.imageWidth&&pc.imageWidth.max)opt={imageWidth:pc.imageWidth.max,imageHeight:pc.imageHeight.max}}catch(e){}
-  const blob=await Promise.race([ic.takePhoto(opt),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),6000))]);
-  const bm=await createImageBitmap(blob,{imageOrientation:'from-image'});let PW=bm.width,PH=bm.height;
+async function stillPhoto(track,VW,VH,nr){if(!window.ImageCapture||localStorage.noStill==='1')return null;const t0=Date.now();const ic=new ImageCapture(track);let opt={};
+  try{const pc=await Promise.race([ic.getPhotoCapabilities(),new Promise(r=>setTimeout(()=>r(null),500))]);if(pc&&pc.imageWidth&&pc.imageWidth.max){const w=Math.min(pc.imageWidth.max,3264);opt={imageWidth:w,imageHeight:Math.round(w*pc.imageHeight.max/pc.imageWidth.max)}}}catch(e){}
+  let blob;try{blob=await Promise.race([ic.takePhoto(opt),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),2500))])}catch(e){localStorage.noStill='1';throw e}
+  const bm=await createImageBitmap(blob,{imageOrientation:'from-image'});if(Date.now()-t0>2500)localStorage.noStill='1';let PW=bm.width,PH=bm.height;
   if((PW>PH)!==(VW>VH)){bm.close&&bm.close();return null}
   /* the video shows the centre of the photo when their shapes differ */
   const rv=VW/VH,rp=PW/PH;let fx=0,fy=0,fw=PW,fh=PH;if(rp>rv){fw=PH*rv;fx=(PW-fw)/2}else{fh=PW/rv;fy=(PH-fh)/2}
@@ -296,7 +296,7 @@ async function openCamera(fileId,tpl,ftype){let stream;
       /* video frame first (always matches what was on screen) */
       const m0=Math.min(1,3000/Math.max(sw,sh));let c=document.createElement('canvas');c.width=Math.round(sw*m0);c.height=Math.round(sh*m0);{const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height)}
       /* sharper still photo, used only if it shows the same thing as the frame */
-      try{const p=await stillPhoto(track,VW,VH,nr);if(p&&p.width>c.width*1.15&&sameView(c,p))c=p}catch(err){console.warn('still',err)}
+      try{const p=await stillPhoto(track,VW,VH,nr);if(p&&p.width>c.width*1.15&&sameView(c,p))c=p;else if(p)localStorage.noStill='1'}catch(err){console.warn('still',err)}
       let rect=null;if(tpl!=='doc'){try{rect=cardRect(c,mg)}catch(err){console.warn('card',err)}}
       wait();const keep=tpl;close();openEditor(c,{tpl:keep==='doc'?'':keep,rect})}};
   return true}
