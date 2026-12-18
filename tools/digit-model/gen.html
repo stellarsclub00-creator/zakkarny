@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><body><script src="seg.js"></script><script>
+const D='٠١٢٣٤٥٦٧٨٩';
+async function loadFonts(){const list=await (await fetch('fonts/list.json')).json();const ok=[];
+  const ref=document.createElement('canvas');ref.width=200;ref.height=80;const rx=ref.getContext('2d');
+  const sig=f=>{rx.clearRect(0,0,200,80);rx.font='60px '+f;rx.fillText('٢٤٥٦٧',5,65);return rx.getImageData(0,0,200,80).data.reduce((s,v,i)=>s+(i%4===3?v*(i%997):0),0)};
+  const base=sig('NoSuchFontX');const sig2=(f,t)=>{rx.clearRect(0,0,200,80);rx.font='60px '+f;rx.fillText(t,5,65);return rx.getImageData(0,0,200,80).data.reduce((s,v,i)=>s+(i%4===3?v*(i%997):0),0)};
+  for(const fn of list){const name='F_'+fn.replace(/\W/g,'_');const m=fn.match(/-(\d00)-normal/);try{const ff=new FontFace(name,`url(fonts/${fn})`,{weight:'400'});await ff.load();document.fonts.add(ff);if(sig(name)!==base&&sig2(name,'٣٤٥٦')!==sig2(name,'3456'))ok.push({name,fn})}catch(e){}}
+  return ok}
+function rnd(a,b){return a+Math.random()*(b-a)}
+async function sample(font,opts={}){const fs=Math.round(rnd(34,70));const n=14;const digs=Array.from({length:n},()=>Math.floor(Math.random()*10));
+  const gap=rnd(.25,1.2)*fs;const W=Math.round(n*(fs*.6+gap)+fs*2),H=Math.round(fs*2.4);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const bgc=[rnd(200,250),rnd(190,240),rnd(140,230)];x.fillStyle=`rgb(${bgc.map(Math.round)})`;x.fillRect(0,0,W,H);
+  if(Math.random()<.8){x.strokeStyle=`rgba(${Math.round(rnd(170,220))},${Math.round(rnd(130,190))},${Math.round(rnd(40,120))},${rnd(.2,.6)})`;x.lineWidth=rnd(1,2.5);const st=rnd(6,16),am=rnd(2,8),fr=rnd(15,45);for(let k=-10;k<H+10;k+=st){x.beginPath();for(let t=0;t<=W;t+=6)x.lineTo(t,k+am*Math.sin(t/fr+k));x.stroke()}}
+  if(Math.random()<.4){const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(rnd(.3,.9),`rgba(0,0,0,${rnd(.05,.3)})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+  x.save();x.translate(W/2,H/2);x.rotate(rnd(-.03,.03));x.translate(-W/2,-H/2);
+  const ink=Math.round(rnd(0,70));x.fillStyle=`rgb(${ink},${ink},${ink})`;x.font=`${fs}px ${font}`;x.textBaseline='alphabetic';
+  let px=fs;const by=H/2+fs*.35+rnd(-fs*.1,fs*.1);const bold=Math.random()<.5?rnd(0,fs*.06):0;x.lineWidth=bold;x.strokeStyle=x.fillStyle;
+  for(const d of digs){const ch=D[d];x.fillText(ch,px,by);if(bold)x.strokeText(ch,px,by);px+=x.measureText(ch).width+gap*rnd(.7,1.3)}
+  x.restore();
+  /* camera-like: down/up scale, blur, noise, jpeg */
+  const sc=rnd(.35,1);const s1=document.createElement('canvas');s1.width=Math.round(W*sc);s1.height=Math.round(H*sc);const y1=s1.getContext('2d');y1.filter=`blur(${rnd(0,1.3).toFixed(2)}px)`;y1.drawImage(c,0,0,s1.width,s1.height);y1.filter='none';
+  const id=y1.getImageData(0,0,s1.width,s1.height);const nz=rnd(0,28);for(let i=0;i<id.data.length;i+=4){const v=(Math.random()-.5)*nz;id.data[i]+=v;id.data[i+1]+=v;id.data[i+2]+=v}y1.putImageData(id,0,0);
+  const bl=await new Promise(r=>s1.toBlob(r,'image/jpeg',rnd(.5,.95)));const bm=await createImageBitmap(bl);
+  /* back up to working size like the app (zone upscaled) */
+  const k2=Math.max(1,60/(fs*sc*1.0));const s2=document.createElement('canvas');s2.width=Math.round(s1.width*k2);s2.height=Math.round(s1.height*k2);const y2=s2.getContext('2d');y2.imageSmoothingQuality='high';y2.drawImage(bm,0,0,s2.width,s2.height);
+  return{c:s2,digs}}
+async function gen(N,fonts){const X=[],F=[],Y=[];let tries=0,okc=0;while(okc<N&&tries<N*3){tries++;const f=fonts[Math.floor(Math.random()*fonts.length)];const {c,digs}=await sample(f.name);const r=segDigits(c);if(!r||r.items.length!==14)continue;okc++;r.items.forEach((it,i)=>{X.push(...it.p);F.push(...it.f);Y.push(digs[i])})}
+  return{X:new Float32Array(X),F:new Float32Array(F),Y:new Uint8Array(Y),tries,okc}}
+const b64=a=>{const u=new Uint8Array(a.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+</script>
