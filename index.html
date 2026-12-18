@@ -134,7 +134,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.2';
+const APP_VER='2.3';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -370,7 +370,7 @@ function extract(raw){
   {const runs=j.match(/(?<![\d\/\-])\d{6,}(?![\d\/\-])/g)||[];let c2=0;for(const r of runs){if(c2>=5)break;if(!seen.has(r)){add('رقم في الورقة',r);c2++}}}
   return{fields,dates:dates.sort((a,b)=>a.date<b.date?-1:1)}
 }
-const OCRV=5;let ocrWorker=null,ocrBusy=false,ocrIdle=null,ocrOffline=false;
+const OCRV=6;let ocrWorker=null,ocrBusy=false,ocrIdle=null,ocrOffline=false;
 window.addEventListener('online',()=>{ocrOffline=false;setTimeout(runOcrQueue,1500)});
 function rotN(c,deg){for(let k=0;k<deg/90;k++)c=rotate(c);return c}
 function ocrCanvas(src,deg){const c=rotN(src,deg);const k=Math.min(2.5,2600/Math.max(c.width,c.height));if(Math.abs(k-1)<.05)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return o}
@@ -446,7 +446,7 @@ function fixWords(t){if(!RASM){RASM=new Map();for(const w of DICT){const k=rasm(
 async function readZones(w,raw,prep){const z={},cs=[raw,prep];
   try{for(const c of cs){const d=await readNidModel(cutZone(c,IDZ.nid));if(d&&nidInfo(d.nid)?.ok){z.nid=d.nid;z.nidConf=Math.round(d.conf*100);break}}}catch(e){console.warn('nid model',e)}
   try{await w.setParameters({tessedit_pageseg_mode:'6'});
-    for(const k of ['name','address']){let best=null;for(const c of cs){const r=await w.recognize(cutZone(c,IDZ[k]));const ls=arWords(r.data.text);const v={t:fixWords(ls.join(k==='address'?' - ':' ')),c:r.data.confidence};if(v.t.replace(/\s|-/g,'').length>=4&&(!best||v.c>best.c+3))best=v;if(best&&best.c>=80)break}if(best&&best.c>=45)z[k]=best.t}
+    for(const k of ['name','address']){let best=null;for(const c of cs){const r=await w.recognize(cutZone(c,IDZ[k]));const ls=arWords(r.data.text);const v={t:fixWords(ls.join(k==='address'?' - ':' ')),c:r.data.confidence};if(v.t.replace(/\s|-/g,'').length>=4&&(!best||v.c>best.c+3))best=v;if(best&&best.c>=80)break}if(best&&best.c>=25){z[k]=best.t;z[k+'Conf']=Math.round(best.c)}}
     await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹0123456789 '});
     if(!z.nid)for(const c of cs){const r=await w.recognize(cutZone(c,IDZ.nid));const runs=(toLatin(r.data.text).match(/\d[\d ]{12,20}\d/g)||[]).map(x=>x.replace(/ /g,''));const ok=runs.find(x=>x.length===14&&nidInfo(x)?.ok);if(ok){z.nid=ok;break}if(!z.nid){const any=runs.find(x=>x.length===14);if(any)z.nid=any}}
     await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
@@ -462,7 +462,8 @@ async function ocrBest(w,blob,p={}){const src=fitMax(await loadImage(blob),1800)
     if(deg===0&&g>=8)break;if(deg!==0&&best.g>=8&&best.g>=g0*2+2)break}
   if(best.deg&&!(best.g>=3&&best.g>=g0*1.5+2))best={...best,deg:0,cv:null};
   const raw=ocrCanvas(src,best.deg);{const r=await w.recognize(raw,{},{text:true,blocks:true});const g=goodWords(r);if(g>=best.g)best={...best,g,text:r.data.text||''}}
-  if(p.tpl==='card-f'&&p.idCard){let cv=best.cv;if(!cv)cv=ocrPrep(ocrCanvas(src,best.deg));best.zones=await readZones(w,raw,cv)}
+  if(p.tpl==='card-f'&&p.idCard){let cv=best.cv;if(!cv)cv=ocrPrep(ocrCanvas(src,best.deg));best.zones=await readZones(w,raw,cv);
+    if(!best.zones.name){const ls=(best.text||'').split('\n');const i=ls.findIndex(l=>/تحق|الشخص|شخصية/.test(l));if(i>=0){const nm=ls.slice(i+1,i+4).map(l=>arWords(l).join(' ')).filter(l=>l.replace(/\s/g,'').length>=3).slice(0,2).join(' ');if(nm.length>=5){best.zones.name=fixWords(nm);best.zones.nameConf=30}}}}
   best.cv=null;return best}
 async function rotateStored(blob,deg){const c=rotN(await loadImage(blob),deg);const b=await toBlob(c,.9);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{blob:b,thumb:await toBlob(t,.7),w:c.width,h:c.height}}
 async function getWorker(){if(ocrWorker)return ocrWorker;if(!window.Tesseract){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr load'));document.head.append(s)})}
@@ -477,7 +478,7 @@ async function runOcrQueue(){if(ocrBusy||!db)return;ocrBusy=true;clearTimeout(oc
   finally{ocrBusy=false;ocrIdle=setTimeout(async()=>{if(ocrWorker&&!ocrBusy){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}},60000)}}
 async function applyExtract(p){const f=await get('files',p.fileId);if(!f)return;migrate(f);const ex=extract(p.text);const fs=fieldsOf(f.type);const d=f.data;f.auto=f.auto||{};const filled=[];
   const set=(k,v)=>{if(!fs.some(x=>x.k===k)||d[k]||!v)return;d[k]=v;f.auto[k]=v;filled.push(fs.find(x=>x.k===k).l)};
-  const zn=p.zones||{};if(zn.nid&&nidInfo(zn.nid)?.ok)set('nid',zn.nid);if(zn.serial)set('serial',zn.serial);if(zn.name)set('name',zn.name);if(zn.address)set('address',zn.address);
+  const zn=p.zones||{};if(zn.nid&&nidInfo(zn.nid)?.ok)set('nid',zn.nid);if(zn.serial)set('serial',zn.serial);const okT=t=>String(t).split(/[\s-]+/).filter(x=>x.length>=3).length>=2;if(zn.name&&!(zn.nameConf<45)&&okT(zn.name))set('name',zn.name);if(zn.address&&!(zn.addressConf<45)&&okT(zn.address))set('address',zn.address);
   for(const x of ex.fields){if(x.label==='الرقم القومي'&&nidInfo(x.value)?.ok)set('nid',x.value);if(x.label==='رقم البطاقة')set('serial',x.value);if(x.label==='رقم الجواز')set('passNo',x.value)}
   const exp=ex.dates.filter(x=>x.exp&&dayDiff(x.date)>-365&&dayDiff(x.date)<3700).pop();const xk=fs.find(x=>x.x);
   if(filled.length){await syncFile(f,d);await put('files',f,true);toast(`اتملت تلقائي: ${filled.join('، ')}. راجعها في «البيانات»`)}
@@ -496,12 +497,17 @@ async function makePdf(pages){const enc=new TextEncoder();const parts=[];let len
 async function dlLinks(files){const out=[];let c=null;try{if(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches){c=await caches.open('zakkarny-dl');for(const k of await c.keys())await c.delete(k)}}catch(e){c=null}
   for(const f of files){const blobUrl=URL.createObjectURL(f);let swUrl='';
     if(c){try{swUrl=new URL('dl/'+uid()+'/'+encodeURIComponent(f.name),location.href).href;await c.put(swUrl,new Response(f,{headers:{'Content-Type':f.type||'application/octet-stream','Content-Length':String(f.size),'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(f.name)}}))}catch(e){swUrl=''}}
-    out.push({name:f.name,blobUrl,swUrl})}
+    let dataUrl='';if(f.size<1.9e6){try{dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}catch(e){}}
+    out.push({name:f.name,blobUrl,swUrl,dataUrl,img:/^image\//.test(f.type)})}
   setTimeout(()=>out.forEach(o=>URL.revokeObjectURL(o.blobUrl)),600000);return out}
-function dlButtons(ls){return ls.map(o=>`<div style="margin:10px 0"><p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere;margin:0 0 6px">${esc(o.name)}</p><div class="acts" style="margin:0">${o.swUrl?`<a class="btn p" data-dl href="${esc(o.swUrl)}">⬇ نزّله</a><a class="btn" href="${esc(o.blobUrl)}" download="${esc(o.name)}">نزّله بطريقة تانية</a>`:`<a class="btn p" data-dl href="${esc(o.blobUrl)}" download="${esc(o.name)}">⬇ نزّله</a>`}<a class="btn" href="${esc(o.blobUrl)}" target="_blank" rel="noopener">افتحه</a></div></div>`).join('')}
+function dlButtons(ls){return ls.map(o=>{const ways=[];if(o.swUrl)ways.push(`<a class="btn p" data-dl href="${esc(o.swUrl)}">⬇ طريقة 1</a>`);ways.push(`<a class="btn${ways.length?'':' p'}" ${ways.length?'':'data-dl '}href="${esc(o.blobUrl)}" download="${esc(o.name)}">⬇ طريقة ${ways.length+1}</a>`);if(o.dataUrl)ways.push(`<a class="btn" href="${esc(o.dataUrl)}" download="${esc(o.name)}">⬇ طريقة ${ways.length+1}</a>`);
+  ways.push(o.img&&o.dataUrl?`<button type="button" class="btn" data-big="${esc(o.dataUrl)}">🖼 افتح الصورة</button>`:`<a class="btn" href="${esc(o.blobUrl)}" target="_blank" rel="noopener">افتحه</a>`);
+  return `<div style="margin:10px 0"><p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere;margin:0 0 6px">${esc(o.name)}</p><div class="acts" style="margin:0;flex-wrap:wrap">${ways.join('')}</div></div>`}).join('')}
+function bigImage(src){const ov=document.createElement('div');ov.className='ov';ov.style.zIndex=50;ov.innerHTML=`<div class="bar"><button class="ib" data-x>${I.x}</button><div class="grow">دوس على الصورة مطوّل واختار «حفظ الصورة» أو «تنزيل الصورة»</div></div><div style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center"><img src="${esc(src)}" style="max-width:100%;max-height:100%" alt=""></div>`;document.body.append(ov);const close=pushLayer(()=>ov.remove());ov.querySelector('[data-x]').onclick=()=>close()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigImage(b.dataset.big)}});
 async function saveFiles(files,intro,after){const ls=await dlLinks(files);
   sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${dlButtons(ls)}
-  <p class="note">دوس «نزّله» والملف هيروح في <b>التنزيلات (Download)</b>. لو ما نزلش، جرّب «نزّله بطريقة تانية» أو دوس «افتحه» وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(after)after()})}
+  <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(after)after()})}
 
 /* ========== share ========== */
 async function shareFiles(files,text,waNum,opts){opts=opts||{};
@@ -513,7 +519,7 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   const ls=await dlLinks(files);
   const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send?text='+encodeURIComponent('📎 '+files.map(f=>f.name).join('، '));
   sheet(`<h3>ابعته على واتساب في خطوتين</h3>
-  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة. <b>1)</b> دوس «نزّله» عشان الملف يتحفظ في التنزيلات (Download):</p>
+  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة. <b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:</p>
   ${dlButtons(ls)}
   <p class="note"><b>2)</b> افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
   <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
@@ -569,7 +575,7 @@ async function vFile(id,my){
   app.innerHTML=`<header class="top"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p>${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
   <main>
   <div class="grid2"><button class="btn p" data-scan="cam">${I.scan} صوّر ورقة</button><button class="btn" data-scan="gal">${I.gal} من الصور</button></div>
-  <div style="margin-top:10px"><button class="btn wa" style="width:100%;min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button></div>
+  <div class="grid2" style="margin-top:10px"><button class="btn wa" style="min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button><button class="btn" style="min-height:52px;font-size:17px" data-dlf>⬇ تنزيل على الموبايل</button></div>
   ${expBadge(f)?`<div style="margin-top:10px">${expBadge(f)}</div>`:''}
   ${dataCard(f)}
   <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
@@ -581,6 +587,7 @@ async function vFile(id,my){
     if(t.closest('[data-back]'))return history.length>1?history.back():go('#');
     const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
     if(t.closest('[data-share]'))return shareMenu(f,ps);
+    if(t.closest('[data-dlf]')){if(!ps.length){toast('مفيش أوراق في الملف ده لسه');return}const done=busy('بيجهز الملف…');let b;try{b=await makePdf(ps)}finally{done()}return saveFiles([new File([b],safeName(f.title)+'.pdf',{type:'application/pdf'})],'كل أوراق «'+esc(f.title)+'» في ملف PDF واحد.')}
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
     if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
     if(t.closest('[data-edit]'))return editFile(f);
