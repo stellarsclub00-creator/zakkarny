@@ -124,6 +124,9 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 .section p{margin:6px 0 10px}
 .alert{background:#fde3e0;color:#7a160d;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:500}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea img{display:block;width:100%;height:auto;max-height:100vh;object-fit:contain;page-break-after:always;break-after:page}#printArea img:last-child{page-break-after:auto;break-after:auto}}
+@page{margin:0}
 </style>
 </head>
 <body>
@@ -134,7 +137,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.5';
+const APP_VER='2.6';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -505,9 +508,19 @@ function dlButtons(ls){return ls.map(o=>{const ways=[];if(o.swUrl)ways.push(`<a 
   return `<div style="margin:10px 0"><p style="direction:ltr;text-align:end;font-weight:700;overflow-wrap:anywhere;margin:0 0 6px">${esc(o.name)}</p><div class="acts" style="margin:0;flex-wrap:wrap">${ways.join('')}</div></div>`}).join('')}
 function bigImage(src){const ov=document.createElement('div');ov.className='ov';ov.style.zIndex=50;ov.innerHTML=`<div class="bar"><button class="ib" data-x>${I.x}</button><div class="grow">دوس على الصورة مطوّل واختار «حفظ الصورة» أو «تنزيل الصورة»</div></div><div style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center"><img src="${esc(src)}" style="max-width:100%;max-height:100%" alt=""></div>`;document.body.append(ov);const close=pushLayer(()=>ov.remove());ov.querySelector('[data-x]').onclick=()=>close()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigImage(b.dataset.big)}});
-async function saveFiles(files,intro,after){const ls=await dlLinks(files);
-  sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${dlButtons(ls)}
-  <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(after)after()})}
+async function saveFiles(files,intro,after,opts){const ls=await dlLinks(files);
+  sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${printBlock(opts)}${opts&&opts.pages?'<p class="note">طرق تانية (بتشتغل على Chrome):</p>':''}${dlButtons(ls)}
+  <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(after)after()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)})}
+
+/* save as PDF through the browser's own print screen (works where downloads are blocked) */
+async function printPages(pages,title){document.getElementById('printArea')?.remove();const pa=document.createElement('div');pa.id='printArea';
+  const urls=pages.map(p=>URL.createObjectURL(p.blob));pa.innerHTML=urls.map(u=>`<img src="${u}" alt="">`).join('');document.body.append(pa);
+  await Promise.all([...pa.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=im.onerror=r})));
+  const old=document.title;document.title=safeName(title||'ذكرني');
+  const done=()=>{document.title=old;setTimeout(()=>{pa.remove();urls.forEach(u=>URL.revokeObjectURL(u))},1500);window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+  try{window.print()}catch(e){toast('المتصفح ده مش بيدعم الطباعة');done()}}
+function printBlock(opts){return opts&&opts.pages&&opts.pages.length?`<div class="section" style="margin:8px 0;border:2px solid var(--wa)"><p style="margin:0 0 8px"><b>الطريقة اللي بتشتغل على متصفح هواوي:</b></p><button class="btn wa" style="width:100%" data-print>📄 احفظه PDF على الموبايل</button>
+  <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. من فوق اختار <b>«حفظ كملف PDF»</b> (Save as PDF).</li><li>دوس زرار <b>PDF</b> الأصفر أو «حفظ»، واحفظه في <b>التنزيلات</b>.</li><li>افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف.</li></ol></div>`:''}
 
 /* ========== share ========== */
 async function shareFiles(files,text,waNum,opts){opts=opts||{};
@@ -518,12 +531,14 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   /* fallback: save to the phone's Downloads, then guide to WhatsApp */
   const ls=await dlLinks(files);
   const wa=waNum?'https://wa.me/'+waNum:'whatsapp://send';
-  sheet(`<h3>ابعته على واتساب في خطوتين</h3>
-  <p class="note">المتصفح ده مش بيسمح يبعت لواتساب مباشرة. <b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:</p>
+  sheet(`<h3>ابعته على واتساب</h3>
+  <p class="note">المتصفح ده مش بيسمح يبعت الملف لواتساب مباشرة، فهنحفظه على الموبايل الأول وبعدين نبعته من واتساب.</p>
+  ${printBlock(opts)}
+  <p class="note">${opts.pages?'طرق تانية للحفظ (بتشتغل على Chrome):':'<b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:'}</p>
   ${dlButtons(ls)}
   <p class="note"><b>2)</b> افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
   <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
-  <p class="note" style="margin-top:12px">عشان الإرسال يبقى بزرار واحد، افتح التطبيق من <b>Google Chrome</b> أو <b>Microsoft Edge</b> بدل متصفح هواوي.</p>`,(s,c)=>s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()});
+  `,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)});
   return 'downloaded';
 }
 function shareMenu(file,pages){
@@ -533,9 +548,9 @@ function shareMenu(file,pages){
   <button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
   <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>
   <button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ PDF في التنزيلات من غير إرسال</small></span></button>
-  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})])}await sendPages(file,pages,k,pdfP)})});
+  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})],'',null,{pages,title:file.title})}await sendPages(file,pages,k,pdfP)})});
 }
-async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title)}
+async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title,'',{pages,title:file.title})}
 
 /* ========== views ========== */
 let filter='الكل';
@@ -587,7 +602,7 @@ async function vFile(id,my){
     if(t.closest('[data-back]'))return history.length>1?history.back():go('#');
     const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
     if(t.closest('[data-share]'))return shareMenu(f,ps);
-    if(t.closest('[data-dlf]')){if(!ps.length){toast('مفيش أوراق في الملف ده لسه');return}const done=busy('بيجهز الملف…');let b;try{b=await makePdf(ps)}finally{done()}return saveFiles([new File([b],safeName(f.title)+'.pdf',{type:'application/pdf'})],'كل أوراق «'+esc(f.title)+'» في ملف PDF واحد.')}
+    if(t.closest('[data-dlf]')){if(!ps.length){toast('مفيش أوراق في الملف ده لسه');return}const done=busy('بيجهز الملف…');let b;try{b=await makePdf(ps)}finally{done()}return saveFiles([new File([b],safeName(f.title)+'.pdf',{type:'application/pdf'})],'كل أوراق «'+esc(f.title)+'» في ملف PDF واحد.',null,{pages:ps,title:f.title})}
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
     if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
     if(t.closest('[data-edit]'))return editFile(f);
@@ -625,9 +640,9 @@ function viewer(f,ps,pid){
     if(a==='x')closeNav();
     else if(a==='prev'){i=(i-1+ps.length)%ps.length;show()}
     else if(a==='nxt'){i=(i+1)%ps.length;show()}
-    else if(a==='send'){const done=busy('بيجهز…');const fl=new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'});done();await shareFiles([fl],f.title+' – '+p.name)}
+    else if(a==='send'){const done=busy('بيجهز…');const fl=new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'});done();await shareFiles([fl],f.title+' – '+p.name,'',{pages:[p],title:f.title+' - '+p.name})}
     else if(a==='txt')showText(p);
-    else if(a==='dl'){await saveFiles([new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'})])}
+    else if(a==='dl'){await saveFiles([new File([p.blob],safeName(f.title)+' - '+safeName(p.name)+'.jpg',{type:'image/jpeg'})],'',null,{pages:[p],title:f.title+' - '+p.name})}
     else if(a==='rot'){const done=busy('بيلف الصورة…');try{const r=await rotateStored(p.blob,90);Object.assign(p,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h});const cur=await get('pages',p.id);if(cur){Object.assign(cur,{blob:r.blob,thumb:r.thumb,w:r.w,h:r.h,ocr:'pending',noRot:true,tpl:cur.tpl&&''});await put('pages',cur);setTimeout(runOcrQueue,300)}dropUrl(p.id)}finally{done()}show();render()}
     else if(a==='ren'){sheet(`<h3>اسم الورقة</h3><label class="f">الاسم<input id="rn" value="${esc(p.name)}"></label><div class="acts"><button class="btn p" data-ok>حفظ</button></div>`,(s,c)=>{const inp=s.querySelector('#rn');inp.focus();inp.select();const ok=async()=>{p.name=inp.value.trim()||p.name;await put('pages',p);c();show();render()};s.querySelector('[data-ok]').onclick=safe(ok);inp.onkeydown=e=>{if(e.key==='Enter')ok()}})}
     else if(a==='first'){p.order=Math.min(...ps.map(x=>x.order))-1;await put('pages',p);ps.sort((x,y)=>x.order-y.order);i=0;show();render();toast('بقت الورقة الأولى')}
