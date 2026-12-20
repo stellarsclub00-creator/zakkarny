@@ -211,6 +211,7 @@ nav.bn a.on svg{background:var(--pri2);border-radius:99px;padding:2px 14px;width
 .dnote{text-align:center;margin:0 0 8px}
 .idbt{padding:.3em 1.1em 0;display:flex;flex-direction:column;gap:.1em}.idbt .dv.big{font-size:1.6em;font-weight:700;letter-spacing:.05em}.idbt small{color:#555;font-size:.85em}
 .idb .dg{padding-top:.5em}
+label.f.flash input{border-color:var(--acc);box-shadow:0 0 0 3px rgba(217,130,43,.25)}
 h4.fh{margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line);color:var(--pri);font-size:16px}
 .dact{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 
@@ -228,7 +229,7 @@ h4.fh{margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line);colo
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='3.1';
+const APP_VER='3.2';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -705,18 +706,18 @@ async function vFile(id,my){
   ${dc}
   <h2>الأوراق الأصلية</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
   <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
-  ${sumCard(f,ps)}
+  ${readStatus(f,ps)}
   <div style="margin-top:18px"><button class="btn d" data-delf>حذف الملف</button></div>
   </main>${nav('')}`;
   app.onclick=safe(async e=>{const t=e.target;
-    if(t.closest('[data-back]'))return history.length>1?history.back():go('#');
+    if(t.closest('[data-back]')){const h0=location.hash;if(prevHash!==null&&!prevHash.startsWith('#f-')){history.back();setTimeout(()=>{if(location.hash===h0)go('#')},450)}else go('#');return}
     const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
     if(t.closest('[data-share]'))return shareMenu(f,ps);
     if(t.closest('[data-dlf]')){if(!ps.length){toast('مفيش أوراق في الملف ده لسه');return}const done=busy('بيجهز الملف…');let b;try{b=await makePdf(ps)}finally{done()}return saveFiles([new File([b],safeName(f.title)+'.pdf',{type:'application/pdf'})],'كل أوراق «'+esc(f.title)+'» في ملف PDF واحد.',null,{pages:ps,title:f.title})}
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
     if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
-    if(t.closest('[data-edit]'))return editFile(f);
-    const cp=t.closest('[data-copy]');if(cp){const sel=String(getSelection&&getSelection()||'');if(sel.trim()&&cp.contains(getSelection().anchorNode))return;copyText(cp.dataset.copy);return}
+    const ed=t.closest('[data-edit]');if(ed)return editFile(f,null,ed.dataset.fk);
+    const cp=t.closest('[data-copy]');if(cp){const sel=String(getSelection&&getSelection()||'');if(sel.trim()&&cp.contains(getSelection().anchorNode))return;const fk=cp.dataset.fk;copyText(cp.dataset.copy,fk&&fieldsOf(f.type).some(x=>x.k===fk)?()=>editFile(f,null,fk):null);return}
     if(t.closest('[data-copyall]'))return copyText(dataText(f));
     if(t.closest('[data-watxt]'))return waText(dataText(f));
     const se=t.closest('[data-setexp]');if(se)return confirmExp(f.id,se.dataset.setexp);
@@ -732,6 +733,10 @@ function dataCard(f){migrate(f);const d=f.data,auto=f.auto||{};const fs=fieldsOf
   const row=x=>{const v=d[x.k];const shown=x.t==='date'?fmtDate(v):v;const ni=x.k==='nid'?nidInfo(v):null;return `<div><span>${esc(x.l)}${auto[x.k]===v?' <small style="color:var(--acc)">(اتقرا تلقائي، راجعه)</small>':''}</span><b>${x.t==='date'?esc(shown):`<button class="btn s" data-copy="${esc(v)}" ${x.t==='num'?'dir="ltr"':''} aria-label="نسخ">${esc(shown)}</button>`}${ni?`<br><small style="color:${ni.ok?'var(--mute)':'var(--red)'}">${esc(ni.msg)}</small>`:''}</b></div>`};
   return `<h2>البيانات</h2><div class="meta">${filled.length?filled.map(row).join(''):`<div><span>لسه مفيش بيانات</span><b></b></div>`}${f.notes?`<div><span>ملاحظات</span><b>${esc(f.notes)}</b></div>`:''}</div>
   <button class="btn p" style="width:100%;margin-top:10px" data-edit>${filled.length?'تعديل البيانات':'املا البيانات ('+fs.map(x=>x.l).slice(0,3).join('، ')+'…)'}</button>`}
+function readStatus(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV));const failed=ps.filter(p=>p.ocr==='fail');
+  if(pending)return `<p class="note" style="text-align:center">⏳ ${ocrOffline||!navigator.onLine?'القراءة التلقائية محتاجة نت أول مرة بس، هتبدأ لوحدها أول ما النت يرجع.':'بيقرا الأوراق… البيانات هتظهر في الكارت فوق لوحدها.'}</p>`;
+  if(failed.length)return `<div class="section"><p class="note">القراءة التلقائية ما اشتغلتش (نسخة ${APP_VER}): <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;
+  return `<p style="text-align:center;margin:14px 0 0"><button class="btn s" data-reocr>↻ اقرأ الأوراق تاني</button></p>`}
 function sumCard(f,ps){if(!ps.length)return '';const pending=ps.some(p=>p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV));const failed=ps.filter(p=>p.ocr==='fail');
   if(failed.length&&!pending)return `<h2>اللي اتقرا من الورق</h2><div class="section"><p class="note">القراءة التلقائية ما اشتغلتش على الموبايل ده (نسخة ${APP_VER}). السبب: <span dir="ltr">${esc(failed[0].ocrErr||'غير معروف')}</span></p><button class="btn s" data-reocr>جرّب تاني</button></div>`;const s=summaryOf(ps);
   const expSug=s.dates.filter(d=>d.exp&&d.date!==f.expiry);
@@ -784,15 +789,15 @@ const tcol=t=>TCOL[t]||TCOL['أخرى'];
 const arD=s=>String(s||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const isoToDmy=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.split('-').reverse().join('/'):v;
 function nidParts(v){const d=toLatin(v).replace(/\D/g,'');if(d.length!==14||!nidInfo(d)?.ok)return null;const c=d[0]==='2'?1900:2000;const y=c+ +d.slice(1,3),m=d.slice(3,5),dd=d.slice(5,7);return{birth:`${y}-${m}-${dd}`,gov:GOV[d.slice(7,9)]||'',sex:(+d[12])%2?'ذكر':'أنثى'}}
-function copyText(t){const ok=()=>toast('اتنسخ ✓ «'+(t.length>40?t.slice(0,40)+'…':t)+'»');
+function copyText(t,onEdit){const ok=()=>onEdit?toast('اتنسخ ✓ «'+(t.length>30?t.slice(0,30)+'…':t)+'»','✎ تعديل',onEdit):toast('اتنسخ ✓ «'+(t.length>40?t.slice(0,40)+'…':t)+'»');
   const fb=()=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,t.length);let r=false;try{r=document.execCommand('copy')}catch(_){}a.remove();if(r)ok();else sheet(`<h3>انسخ من هنا</h3><textarea readonly style="width:100%;height:120px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${esc(t)}</textarea><p class="note">دوس دوسة طويلة على الكلام واختار «نسخ».</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=c;const x=s.querySelector('textarea');x.focus();x.select()})};
   try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,fb);else fb()}catch(_){fb()}}
 /* one value on the card: tap = copy (numbers copied in English digits), long-press = select */
 function dv(f,k,o={}){const v=String((f.data||{})[k]||'').trim();
-  if(!v)return `<span class="dv e" data-edit>${o.ph||'اضغط واكتب'}</span>`;
+  if(!v)return `<span class="dv e" data-edit data-fk="${esc(k)}">${o.ph||'اضغط واكتب'}</span>`;
   const auto=(f.auto||{})[k]===v;let show=v,cp=v;
   if(o.date){show=fmtDate(v)||v;cp=isoToDmy(v)}else if(o.num){cp=toLatin(v).replace(/\s+/g,'');show=o.ar?arD(cp):cp}
-  return `<span class="dv${o.cls?' '+o.cls:''}${auto?' au':''}" role="button" tabindex="0" data-copy="${esc(cp)}"${o.ltr?' dir="ltr"':''}${auto?' title="اتقرا تلقائي، راجعه"':''}>${esc(show)}</span>`}
+  return `<span class="dv${o.cls?' '+o.cls:''}${auto?' au':''}" role="button" tabindex="0" data-fk="${esc(k)}" data-copy="${esc(cp)}"${o.ltr?' dir="ltr"':''}${auto?' title="اتقرا تلقائي، راجعه"':''}>${esc(show)}</span>`}
 let dfAll=false;
 const df=(f,k,l,o={})=>!dfAll&&!String((f.data||{})[k]||'').trim()?'':`<div class="df${o.wide?' w':''}"><small>${esc(l)}</small>${dv(f,k,o)}</div>`;
 const photoCache=new Map();
@@ -814,7 +819,7 @@ const tico=t=>ICO[TICO[t]||'doc'];
 const WM='<i class="wm">كارت بيانات · ذكّرني · مش مستند رسمي</i>';
 function docHTML(f,photo){const t=f.type,d=f.data||{};const c=tcol(t);dfAll=!fieldsOf(t).some(x=>String(d[x.k]||'').trim());
   if(t==='بطاقة شخصية'){const nm=String(d.name||'').trim().split(/\s+/);const np=nidParts(d.nid);
-    const name=d.name?`<span class="dv${(f.auto||{}).name===d.name?' au':''}" role="button" tabindex="0" data-copy="${esc(d.name)}"><b>${esc(nm[0])}</b><br>${esc(nm.slice(1).join(' '))}</span>`:dv(f,'name',{ph:'الاسم'});
+    const name=d.name?`<span class="dv${(f.auto||{}).name===d.name?' au':''}" role="button" tabindex="0" data-fk="name" data-copy="${esc(d.name)}"><b>${esc(nm[0])}</b><br>${esc(nm.slice(1).join(' '))}</span>`:dv(f,'name',{ph:'الاسم'});
     return `<div class="doc card idf" style="--c:${c}"><div class="dt">بطاقة تحقيق الشخصية</div>
       <div class="idph">${photo?`<img src="${photo}" alt="صورة البطاقة">`:ICO.user}</div>
       <div class="idnm">${name}</div><div class="idad">${dv(f,'address',{ph:'العنوان'})}</div>
@@ -832,7 +837,7 @@ function docHTML(f,photo){const t=f.type,d=f.data||{};const c=tcol(t);dfAll=!fie
       <div class="dg">${df(f,'owner','اسم المالك',{wide:1})}${df(f,'address','العنوان',{wide:1})}${df(f,'nat','الجنسية')}${df(f,'licNo','رقم الرخصة',{num:1,ltr:1})}${df(f,'unit','وحدة المرور')}${df(f,'vtype','نوع الترخيص')}${df(f,'make','الماركة')}${df(f,'model','الطراز')}${df(f,'body','شكل المركبة')}${df(f,'year','سنة الصنع',{num:1})}${df(f,'color','اللون')}${df(f,'chassis','رقم الشاسيه',{ltr:1})}${df(f,'engine','رقم الموتور',{ltr:1})}${df(f,'cc','السلندرات / CC',{num:1})}${df(f,'fuel','الوقود')}${df(f,'seats','عدد الركاب',{num:1})}${df(f,'insurance','التأمين')}${df(f,'issue','تاريخ التحرير',{date:1})}${df(f,'inspect','ميعاد الفحص',{date:1})}${df(f,'expiry','نهاية الترخيص',{date:1,cls:'hl'})}</div>${WM}</div>`;
   if(t==='بطاقة ضريبية'){const tn=toLatin(d.taxNo||'').replace(/\D/g,'');
     return `<div class="doc card tax" style="--c:${c}"><div class="dh">${ICO.tax}<span><b>بطاقة ضريبية</b><small>رقم التسجيل الضريبي</small></span></div>
-      <div class="taxno">${d.taxNo?`<span class="dv${(f.auto||{}).taxNo===d.taxNo?' au':''}" role="button" tabindex="0" data-copy="${esc(tn||d.taxNo)}" dir="ltr">${esc(tn.length===9?tn.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'):d.taxNo)}</span>`:dv(f,'taxNo',{ph:'الرقم الضريبي'})}</div>
+      <div class="taxno">${d.taxNo?`<span class="dv${(f.auto||{}).taxNo===d.taxNo?' au':''}" role="button" tabindex="0" data-fk="taxNo" data-copy="${esc(tn||d.taxNo)}" dir="ltr">${esc(tn.length===9?tn.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'):d.taxNo)}</span>`:dv(f,'taxNo',{ph:'الرقم الضريبي'})}</div>
       <div class="dg">${df(f,'company','اسم الممول',{wide:1})}${df(f,'tradeName','الاسم التجاري',{wide:1})}${df(f,'legal','الشكل القانوني',{wide:1})}${df(f,'activity','النشاط',{wide:1})}${df(f,'address','العنوان',{wide:1})}${df(f,'office','المأمورية')}${df(f,'fileNo','رقم الملف',{ltr:1})}${df(f,'crNo','رقم السجل التجاري',{num:1,ltr:1})}${df(f,'issue','تاريخ الإصدار',{date:1})}${df(f,'expiry','تاريخ الانتهاء',{date:1,cls:'hl'})}</div>${WM}</div>`}
   if(t==='سجل تجاري')return `<div class="doc cert" style="--c:${c}"><div class="ci"><div class="ct"><small>مستخرج بيانات</small><b>سجل تجاري</b><span>${dv(f,'office',{ph:'مكتب السجل'})}</span></div>
       <div class="cn">${dv(f,'company',{ph:'اسم المنشأة'})}${d.tradeName?`<br><small style="font-size:.7em;color:#666">الاسم التجاري: </small>${dv(f,'tradeName')}`:''}</div>
@@ -847,7 +852,7 @@ function docHTML(f,photo){const t=f.type,d=f.data||{};const c=tcol(t);dfAll=!fie
 async function docCard(f,ps){migrate(f);const photo=f.type==='بطاقة شخصية'?await idPhoto(ps):'';const d=f.data;const fs=fieldsOf(f.type);const filled=fs.filter(x=>d[x.k]).length;const ni=d.nid?nidInfo(d.nid):null;const hasAuto=Object.keys(f.auto||{}).some(k=>f.auto[k]&&f.auto[k]===d[k]);
   return `<section class="docwrap">${docHTML(f,photo)}
   ${ni&&!ni.ok?`<div class="alert" style="margin-top:8px">${esc(ni.msg)}</div>`:''}
-  <p class="note dnote">${filled?'دوس على أي معلومة تتنسخ، أو دوسة طويلة عشان تختار جزء منها.':'لسه البيانات فاضية. صوّر الورقة والتطبيق هيحاول يملاها، أو دوس «تعديل البيانات».'}${hasAuto?'<br>اللي تحته خط برتقالي <span class="audot"></span> اتقرا تلقائي، راجعه على الورقة.':''}${filled&&filled<fs.length?'<br>الخانات الفاضية مش ظاهرة، تقدر تملاها من «تعديل البيانات».':''}</p>
+  <p class="note dnote">${filled?'دوس على أي معلومة تتنسخ (وتقدر تعدّلها من «✎ تعديل» اللي هيظهر)، أو دوسة طويلة عشان تختار جزء منها.':'لسه البيانات فاضية. صوّر الورقة والتطبيق هيحاول يملاها، أو دوس «تعديل البيانات».'}${hasAuto?'<br>اللي تحته خط برتقالي <span class="audot"></span> اتقرا تلقائي، راجعه على الورقة.':''}${filled&&filled<fs.length?'<br>الخانات الفاضية مش ظاهرة، تقدر تملاها من «تعديل البيانات».':''}</p>
   <div class="dact"><button class="btn s" data-edit>✎ تعديل البيانات</button>${filled?`<button class="btn s" data-copyall>⧉ نسخ الكل</button><button class="btn s wa" data-watxt>${I.send} ابعت البيانات</button>`:''}</div>
   ${f.notes?`<div class="section" style="margin-top:10px"><small class="note">ملاحظات</small><p style="margin:2px 0;white-space:pre-wrap">${esc(f.notes)}</p></div>`:''}</section>`}
 function dataText(f){const d=f.data||{};const L=[f.title+(f.type&&f.type!==f.title?' ('+f.type+')':'')];
@@ -884,7 +889,7 @@ async function syncFile(f,prev){/* keep number/expiry in step with the form; tou
 function fieldInputs(type,data,sugg){return fieldsOf(type).map(x=>{const v=data[x.k]||'';const sg=(sugg||[]).filter(s=>s.k?s.k===x.k:x.t==='date'?!!s.date:(x.t==='num'||x.p)?!!s.value:false).slice(0,4);
   const chips=v?'':sg.map(s=>`<button type="button" class="btn s" data-fill="${esc(x.k)}" data-v="${esc(s.date||s.value)}" style="margin:4px 0 0 6px">${esc(s.date?fmtDate(s.date):s.value)}</button>`).join('');
   return `${x.h?`<h4 class="fh">${esc(x.h)}</h4>`:''}<label class="f">${esc(x.l)}${x.x?' <small>(هيتعملك تنبيه قبلها بشهر)</small>':''}${x.s?' <small>(هيتعملك تنبيه قبلها بيوم)</small>':''}<input data-k="${esc(x.k)}" ${x.o?`list="dl-${esc(x.k)}" autocomplete="off"`:''} ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="numeric" dir="ltr" style="text-align:end"':''} value="${esc(v)}">${x.k==='nid'?'<small class="nidi"></small>':''}${x.o?`<datalist id="dl-${esc(x.k)}">${x.o.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}${chips?`<span style="display:block;margin-top:4px">اقتراحات من القراءة: ${chips}</span>`:''}</label>`}).join('')}
-async function editFile(f,ty){
+async function editFile(f,ty,focusK){
   const isNew=!f;f=migrate(f||{id:uid(),title:'',type:ty||TYPES[0],notes:'',created:Date.now(),data:{}});
   const ps=isNew?[]:await pagesOf(f.id);const sm=summaryOf(ps);const sugg=[...sm.fields,...sm.dates];
   sheet(`<h3>${isNew?'ملف جديد':'تعديل البيانات'}</h3>
@@ -904,7 +909,7 @@ async function editFile(f,ty){
     tg.onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;fy.value=b.dataset.ty;fy.onchange()};
     ff.oninput=e=>{if(e.target.dataset.k==='nid')nidCheck()};
     ff.onclick=e=>{const b=e.target.closest('[data-fill]');if(!b)return;const i=ff.querySelector(`[data-k="${b.dataset.fill}"]`);i.value=b.dataset.v;b.parentElement.remove();nidCheck()};
-    draw();
+    draw();if(focusK){const fi=ff.querySelector(`[data-k="${focusK}"]`);if(fi)setTimeout(()=>{fi.scrollIntoView({block:'center'});fi.focus();fi.closest('label').classList.add('flash')},300)}
     s.querySelector('[data-no]').onclick=close;
     let busyS=false;
     s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const d0=collect();const title=ft.value.trim()||[fy.value,d0.name||d0.company||d0.owner||d0.plate||d0.caseNo||''].filter(Boolean).join(' – ');busyS=true;
@@ -1091,7 +1096,8 @@ async function render(){const my=++rendering;const h=location.hash||'#';try{
   if(my===rendering)updateBadge();
 }catch(e){console.error(e);app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">حصلت مشكلة في العرض: ${esc(e.message||e)}</div><button class="btn p" style="margin-top:12px" onclick="location.hash='#';location.reload()">إعادة التحميل</button></main>`}}
 let lastHash=location.hash;
-window.addEventListener('hashchange',()=>{if(location.hash!==lastHash){lastHash=location.hash;window.scrollTo(0,0);render()}});
+let prevHash=null;
+window.addEventListener('hashchange',()=>{if(location.hash!==lastHash){prevHash=lastHash||'#';lastHash=location.hash;window.scrollTo(0,0);render()}});
 async function hardUpdate(){const done=busy('بيحدّث…');try{if('serviceWorker'in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())if(k!=='zakkarny-ocr')await caches.delete(k)}}catch(e){}location.replace(location.pathname+'?v='+Date.now()+'#set')}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 window.addEventListener('error',e=>console.error(e.error||e.message));
