@@ -133,11 +133,11 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <div id="app"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
-<input type="file" id="imp" accept=".txt,.json,text/plain,application/json" hidden>
+<input type="file" id="imp" accept=".txt,.json,.pdf,text/plain,application/json,application/pdf" hidden>
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.7';
+const APP_VER='2.8';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -803,11 +803,62 @@ function buildBackup(){if(bkBuilding)return bkBuilding;
 const markSent=()=>{try{localStorage.setItem('lastBackup',Date.now())}catch(e){}toast('تمام ✓ اتسجّل إن النسخة اتبعتت');if(location.hash==='#set'||!location.hash||location.hash==='#')render()};
 async function sendBackup(file){const num=BK.num();const r=await shareFiles([file],'نسخة احتياطية من ذكّرني'+(num?' – ابعتها لـ '+num:''),num?waIntl(num):'',{onSent:markSent});if(r==='shared')markSent()}
 async function backupFlow(){
+  if(HUAWEI||localStorage.bkPrint==='1'){sheet(`<h3>النسخة الاحتياطية</h3><p class="note">هتتحفظ كملف PDF فيه كل الأوراق والبيانات والمواعيد، والتطبيق يقدر يرجّع منه كل حاجة.</p>
+    <button class="btn wa" style="width:100%" data-pb>📄 احفظ النسخة PDF</button>
+    <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>في شاشة الطباعة اختار <b>«حفظ كملف PDF»</b> ودوس PDF/حفظ، واحفظه في <b>التنزيلات</b>.</li><li>ابعت الملف لنفسك على واتساب${BK.num()?' (للرقم '+esc(BK.num())+')':''}: المحادثة ← 📎 ← <b>مستند</b>.</li><li>لو احتجت ترجّعها: الإعدادات ← «استرجاع نسخة» واختار الملف.</li></ol>
+    <div class="acts"><button class="btn" data-ok>حفظتها ✓</button></div>`,(s,c)=>{s.querySelector('[data-pb]').onclick=()=>printBackup();s.querySelector('[data-ok]').onclick=()=>{c();markSent()}});return}
   const done=busy('بيجهز النسخة…');let file;try{file=await buildBackup()}finally{done()}
   sheet(`<h3>النسخة الاحتياطية جاهزة</h3><p class="note">حجمها ${(file.size/1048576).toFixed(1)} ميجا. هتظهر قائمة المشاركة، اختار واتساب${BK.num()?' وبعدين الرقم '+esc(BK.num()):''}.</p><div class="acts"><button class="btn wa" data-go>${I.send} ابعتها على واتساب</button></div>`,(s,c)=>s.querySelector('[data-go]').onclick=safe(async()=>{c();await sendBackup(file)}))}
+/* ---- backup as a printable PDF (for browsers that block downloads, e.g. Huawei) ----
+   page 1: a readable summary; page 2: a "data picture" holding the app data (lossless PNG); then every paper as its own page.
+   Restore reads the PDF back: paper JPEGs are matched by their SHA-256, the data picture is unpacked. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function sha(blob){return hex(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))}
+async function zip(bytes,inflate){if(!window.CompressionStream)return null;const cs=inflate?new DecompressionStream(inflate):new CompressionStream('gzip');return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer())}
+async function dataPicture(obj){let raw=new TextEncoder().encode(JSON.stringify(obj));let gz=0;try{const z=await zip(raw);if(z&&z.length<raw.length){raw=z;gz=1}}catch(e){}
+  const head=new Uint8Array(11);head.set(new TextEncoder().encode('ZKPDF1'));head[6]=gz;new DataView(head.buffer).setUint32(7,raw.length);
+  const all=new Uint8Array(head.length+raw.length);all.set(head);all.set(raw,head.length);const W=600,H=Math.max(1,Math.ceil(all.length/(W*3)));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const id=x.createImageData(W,H);for(let i=0,j=0;i<W*H;i++){id.data[i*4]=all[j++]||0;id.data[i*4+1]=all[j++]||0;id.data[i*4+2]=all[j++]||0;id.data[i*4+3]=255}x.putImageData(id,0,0);
+  return new Promise(r=>c.toBlob(r,'image/png'))}
+async function printBackup(){const done=busy('بيجهز النسخة…');let pa;
+  try{const files=await all('files'),rems=await all('reminders'),pages=(await all('pages')).sort((a,b)=>(a.order||0)-(b.order||0));
+    const meta=[];for(const p of pages){const{blob,thumb,text,...rest}=p;meta.push({...rest,text:(text||'').slice(0,4000),sha:await sha(blob),size:blob.size})}
+    const pic=await dataPicture({app:'zakkarny',v:3,at:Date.now(),files,reminders:rems,pages:meta});
+    document.getElementById('printArea')?.remove();pa=document.createElement('div');pa.id='printArea';const urls=[];const u=b=>{const x=URL.createObjectURL(b);urls.push(x);return x};
+    const d=new Date();const byF=id=>pages.filter(p=>p.fileId===id).length;
+    pa.innerHTML=`<div style="padding:24px;direction:rtl;font-size:14px;page-break-after:always;break-after:page"><h2 style="margin:0">نسخة احتياطية من ذكّرني</h2><p>${esc(fmtDate(isoLocal(d)))} – ${files.length} ملف، ${pages.length} ورقة، ${rems.length} ميعاد. عشان ترجّعها: التطبيق ← الإعدادات ← «استرجاع نسخة» واختار الملف ده.</p>
+      ${files.map(f=>`<p style="margin:6px 0"><b>${esc(f.title)}</b> (${esc(f.type||'')}، ${byF(f.id)} ورقة)${Object.entries(f.data||{}).filter(([k,v])=>v).map(([k,v])=>' · '+esc(v)).join('')}</p>`).join('')}</div>
+      <img class="zkdata" src="${u(pic)}" style="width:100%;image-rendering:pixelated;page-break-after:always;break-after:page" alt="">`+pages.map(p=>`<img src="${u(p.blob)}" alt="">`).join('');
+    document.body.append(pa);await Promise.all([...pa.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+    const old=document.title;document.title=`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const fin=()=>{document.title=old;setTimeout(()=>{pa.remove();urls.forEach(x=>URL.revokeObjectURL(x))},1500);window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);
+    done();window.print()}catch(e){done();pa&&pa.remove();toast('ما اتعملتش النسخة: '+(e.message||e))}}
+/* minimal PDF reader: pull image streams out of a PDF */
+async function pdfImages(f){const buf=new Uint8Array(await f.arrayBuffer());const txt=new TextDecoder('latin1').decode(buf);const out=[];
+  const objAt=n=>{const m=new RegExp('(?:^|[\\r\\n\\s])'+n+'\\s+0\\s+obj').exec(txt);return m?m.index+m[0].length:-1};
+  const re=/(\d+)\s+0\s+obj\s*<<([\s\S]*?)>>\s*stream\r?\n/g;let m;
+  while((m=re.exec(txt))){const dict=m[2];if(!/\/Subtype\s*\/Image/.test(dict))continue;const start=m.index+m[0].length;
+    let len=-1;const lm=/\/Length\s+(\d+)(\s+0\s+R)?/.exec(dict);if(lm){if(lm[2]){const at=objAt(lm[1]);if(at>=0)len=+(/\s*(\d+)/.exec(txt.slice(at,at+40))||[])[1]}else len=+lm[1]}
+    if(!(len>0))len=txt.indexOf('endstream',start)-start;
+    const num=k=>{const x=new RegExp('/'+k+'\\s+(\\d+)').exec(dict);return x?+x[1]:0};
+    out.push({dict,filter:(/\/Filter\s*\/(\w+)/.exec(dict)||[])[1]||'',w:num('Width'),h:num('Height'),bytes:buf.subarray(start,start+len)})}
+  return out}
+function unPredict(raw,w,colors){const bpr=w*colors,rows=Math.floor(raw.length/(bpr+1)),out=new Uint8Array(rows*bpr);for(let r=0;r<rows;r++){const ft=raw[r*(bpr+1)],src=r*(bpr+1)+1,dst=r*bpr;for(let i=0;i<bpr;i++){const a=i>=colors?out[dst+i-colors]:0,b=r?out[dst-bpr+i]:0,c=(r&&i>=colors)?out[dst-bpr+i-colors]:0;let v=raw[src+i];
+  if(ft===1)v+=a;else if(ft===2)v+=b;else if(ft===3)v+=(a+b)>>1;else if(ft===4){const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);v+=(pa<=pb&&pa<=pc)?a:(pb<=pc?b:c)}out[dst+i]=v&255}}return out}
+async function readPdfBackup(f){const imgs=await pdfImages(f);let d=null;
+  for(const im of imgs){if(im.filter!=='FlateDecode'||!im.w)continue;let raw;try{raw=await zip(im.bytes,'deflate')}catch(e){continue}if(!raw)throw new Error('المتصفح ده قديم ومش بيقدر يفك النسخة');
+    const pr=/\/Predictor\s+(\d+)/.exec(im.dict);const colors=+((/\/Colors\s+(\d+)/.exec(im.dict)||[])[1]||3);if(pr&&+pr[1]>=10)raw=unPredict(raw,im.w,colors);
+    if(colors!==3)continue;const sig=new TextDecoder().decode(raw.subarray(0,6));if(sig!=='ZKPDF1')continue;
+    const gz=raw[6],n=new DataView(raw.buffer,raw.byteOffset+7,4).getUint32(0);let body=raw.subarray(11,11+n);if(gz)body=await zip(body,'gzip');d=JSON.parse(new TextDecoder().decode(body));break}
+  if(!d)throw new Error('الـPDF ده مش نسخة احتياطية من ذكّرني');
+  const jpgs=[];for(const im of imgs)if(im.filter==='DCTDecode')jpgs.push({blob:new Blob([im.bytes],{type:'image/jpeg'}),w:im.w,h:im.h,used:false});
+  for(const j of jpgs)j.sha=await sha(j.blob);
+  for(const p of d.pages){let j=jpgs.find(x=>!x.used&&x.sha===p.sha);if(!j)j=jpgs.find(x=>!x.used&&x.w===p.w&&x.h===p.h);if(!j)throw new Error('فيه ورق ناقص من الملف');j.used=true;p.blob=j.blob;p.thumb=null;delete p.sha;delete p.size}
+  return d}
 function dataUrlToBlob(u){const i=u.indexOf(',');const meta=u.slice(5,i);const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:meta.split(';')[0]||'image/jpeg'})}
 async function makeThumb(blob){const c=await loadImage(blob);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return toBlob(t,.7)}
 async function readBackup(f){const head=await f.slice(0,19).text();
+  if(head.startsWith('%PDF'))return readPdfBackup(f);
   if(head.startsWith('ZKBK2\n')){const n=+head.slice(6,18);if(!(n>0))throw new Error('الملف مش سليم');const d=JSON.parse(await f.slice(19,19+n).text());const base=19+n;
     d.pages=(d.pages||[]).map(m=>{const{b,t,...p}=m;if(!b||b[0]+b[1]+base>f.size)throw new Error('الملف ناقص، يمكن ما اتنزلش كامل');p.blob=f.slice(base+b[0],base+b[0]+b[1],b[2]);p.thumb=t?f.slice(base+t[0],base+t[0]+t[1],'image/jpeg'):null;return p});return d}
   let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('الملف مش سليم')}
