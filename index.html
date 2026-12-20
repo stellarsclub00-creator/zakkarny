@@ -137,7 +137,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.8';
+const APP_VER='2.9';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -510,18 +510,24 @@ function bigImage(src){const ov=document.createElement('div');ov.className='ov';
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigImage(b.dataset.big)}});
 async function saveFiles(files,intro,after,opts){const ls=await dlLinks(files);
   sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${printBlock(opts)}${opts&&opts.pages&&HUAWEI?'':(opts&&opts.pages?'<p class="note">طرق تانية (بتشتغل على Chrome):</p>':'')+dlButtons(ls)}
-  <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(after)after()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)})}
+  <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(after)after()};const pb=s.querySelector('[data-print]');if(pb){preparePages(opts.pages,opts.title);pb.onclick=()=>doPrint()}})}
 
 /* save as PDF through the browser's own print screen (works where downloads are blocked) */
-async function printPages(pages,title){document.getElementById('printArea')?.remove();const pa=document.createElement('div');pa.id='printArea';
-  const urls=pages.map(p=>URL.createObjectURL(p.blob));pa.innerHTML=urls.map(u=>`<img src="${u}" alt="">`).join('');document.body.append(pa);
-  await Promise.all([...pa.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=im.onerror=r})));
-  const old=document.title;document.title=safeName(title||'ذكرني');
-  const done=()=>{document.title=old;setTimeout(()=>{pa.remove();urls.forEach(u=>URL.revokeObjectURL(u))},1500);window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
-  try{window.print()}catch(e){toast('المتصفح ده مش بيدعم الطباعة');done()}}
+/* The print area is built before the tap and kept until the next print: on Android the print screen
+   reads the page after window.print() has already returned, so removing it early gives a blank PDF. */
+let printUrls=[],printReady=null,printTitle='';
+function setPrintArea(html,urls,title){document.getElementById('printArea')?.remove();printUrls.forEach(u=>URL.revokeObjectURL(u));printUrls=urls;printTitle=title;
+  const pa=document.createElement('div');pa.id='printArea';pa.innerHTML=html;document.body.append(pa);
+  const pr=Promise.all([...pa.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):new Promise(r=>{im.onload=im.onerror=r})));pr.then(()=>{pr.done=true});printReady=pr;return pr}
+function preparePages(pages,title){const urls=pages.map(p=>URL.createObjectURL(p.blob));return setPrintArea(urls.map(u=>`<img src="${u}" alt="">`).join(''),urls,safeName(title||'ذكرني'))}
+function doPrint(){const go=()=>{const old=document.title;document.title=printTitle||old;try{window.print()}catch(e){toast('المتصفح ده مش بيدعم الطباعة')}setTimeout(()=>{document.title=old},60000)};
+  let ready=false;printReady&&printReady.then(()=>{ready=true});
+  /* print right inside the tap when the pictures are ready (some browsers ignore print() later) */
+  if(printReady&&printReady.done)go();else if(printReady){const b=busy('ثانية واحدة…');printReady.then(()=>{b();go()})}}
+async function printPages(pages,title){await preparePages(pages,title);printReady.done=true;doPrint()}
 const HUAWEI=/HuaweiBrowser|HuaweiBrowser|HMSCore|HuaweiBrowser/i.test(navigator.userAgent);
 function printBlock(opts){return opts&&opts.pages&&opts.pages.length?`<div class="section" style="margin:8px 0;border:2px solid var(--wa)"><p style="margin:0 0 8px"><b>الطريقة اللي بتشتغل على متصفح هواوي:</b></p><button class="btn wa" style="width:100%" data-print>📄 احفظه PDF على الموبايل</button>
-  <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. من فوق اختار <b>«حفظ كملف PDF»</b> (Save as PDF).</li><li>دوس زرار <b>PDF</b> الأصفر أو «حفظ»، واحفظه في <b>التنزيلات</b>.</li><li>افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف.</li></ol></div>`:''}
+  <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. <b>دوس على اسم الطابعة اللي فوق</b> (زي TOSHIBA) واختار <b>«حفظ بتنسيق PDF»</b> (Save as PDF). استنى الصفحات تظهر.</li><li>دوس زرار <b>PDF</b> الأصفر أو «حفظ»، واحفظه في <b>التنزيلات</b>.</li><li>افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف.</li></ol></div>`:''}
 
 /* ========== share ========== */
 async function shareFiles(files,text,waNum,opts){opts=opts||{};
@@ -539,7 +545,7 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   ${dlButtons(ls)}`}
   <p class="note"><b>2)</b> افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
   <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
-  `,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)});
+  `,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()};const pb=s.querySelector('[data-print]');if(pb){preparePages(opts.pages,opts.title);pb.onclick=()=>doPrint()}});
   return 'downloaded';
 }
 function shareMenu(file,pages){
@@ -805,8 +811,8 @@ async function sendBackup(file){const num=BK.num();const r=await shareFiles([fil
 async function backupFlow(){
   if(HUAWEI||localStorage.bkPrint==='1'){sheet(`<h3>النسخة الاحتياطية</h3><p class="note">هتتحفظ كملف PDF فيه كل الأوراق والبيانات والمواعيد، والتطبيق يقدر يرجّع منه كل حاجة.</p>
     <button class="btn wa" style="width:100%" data-pb>📄 احفظ النسخة PDF</button>
-    <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>في شاشة الطباعة اختار <b>«حفظ كملف PDF»</b> ودوس PDF/حفظ، واحفظه في <b>التنزيلات</b>.</li><li>ابعت الملف لنفسك على واتساب${BK.num()?' (للرقم '+esc(BK.num())+')':''}: المحادثة ← 📎 ← <b>مستند</b>.</li><li>لو احتجت ترجّعها: الإعدادات ← «استرجاع نسخة» واختار الملف.</li></ol>
-    <div class="acts"><button class="btn" data-ok>حفظتها ✓</button></div>`,(s,c)=>{s.querySelector('[data-pb]').onclick=()=>printBackup();s.querySelector('[data-ok]').onclick=()=>{c();markSent()}});return}
+    <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>في شاشة الطباعة <b>دوس على اسم الطابعة اللي فوق</b> (زي TOSHIBA) واختار <b>«حفظ بتنسيق PDF»</b>، استنى الصفحات تظهر، ودوس زرار PDF واحفظه في <b>التنزيلات</b>.</li><li>ابعت الملف لنفسك على واتساب${BK.num()?' (للرقم '+esc(BK.num())+')':''}: المحادثة ← 📎 ← <b>مستند</b>.</li><li>لو احتجت ترجّعها: الإعدادات ← «استرجاع نسخة» واختار الملف.</li></ol>
+    <div class="acts"><button class="btn" data-ok>حفظتها ✓</button></div>`,(s,c)=>{const pb=s.querySelector('[data-pb]');pb.disabled=true;pb.textContent='بيجهز النسخة…';prepareBackup().then(()=>{pb.disabled=false;pb.textContent='📄 احفظ النسخة PDF'});pb.onclick=()=>doPrint();s.querySelector('[data-ok]').onclick=()=>{c();markSent()}});return}
   const done=busy('بيجهز النسخة…');let file;try{file=await buildBackup()}finally{done()}
   sheet(`<h3>النسخة الاحتياطية جاهزة</h3><p class="note">حجمها ${(file.size/1048576).toFixed(1)} ميجا. هتظهر قائمة المشاركة، اختار واتساب${BK.num()?' وبعدين الرقم '+esc(BK.num()):''}.</p><div class="acts"><button class="btn wa" data-go>${I.send} ابعتها على واتساب</button></div>`,(s,c)=>s.querySelector('[data-go]').onclick=safe(async()=>{c();await sendBackup(file)}))}
 /* ---- backup as a printable PDF (for browsers that block downloads, e.g. Huawei) ----
@@ -820,19 +826,17 @@ async function dataPicture(obj){let raw=new TextEncoder().encode(JSON.stringify(
   const all=new Uint8Array(head.length+raw.length);all.set(head);all.set(raw,head.length);const W=600,H=Math.max(1,Math.ceil(all.length/(W*3)));
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const id=x.createImageData(W,H);for(let i=0,j=0;i<W*H;i++){id.data[i*4]=all[j++]||0;id.data[i*4+1]=all[j++]||0;id.data[i*4+2]=all[j++]||0;id.data[i*4+3]=255}x.putImageData(id,0,0);
   return new Promise(r=>c.toBlob(r,'image/png'))}
-async function printBackup(){const done=busy('بيجهز النسخة…');let pa;
+async function prepareBackup(){let pa;
   try{const files=await all('files'),rems=await all('reminders'),pages=(await all('pages')).sort((a,b)=>(a.order||0)-(b.order||0));
     const meta=[];for(const p of pages){const{blob,thumb,text,...rest}=p;meta.push({...rest,text:(text||'').slice(0,4000),sha:await sha(blob),size:blob.size})}
     const pic=await dataPicture({app:'zakkarny',v:3,at:Date.now(),files,reminders:rems,pages:meta});
-    document.getElementById('printArea')?.remove();pa=document.createElement('div');pa.id='printArea';const urls=[];const u=b=>{const x=URL.createObjectURL(b);urls.push(x);return x};
+    const urls=[];const u=b=>{const x=URL.createObjectURL(b);urls.push(x);return x};
     const d=new Date();const byF=id=>pages.filter(p=>p.fileId===id).length;
-    pa.innerHTML=`<div style="padding:24px;direction:rtl;font-size:14px;page-break-after:always;break-after:page"><h2 style="margin:0">نسخة احتياطية من ذكّرني</h2><p>${esc(fmtDate(isoLocal(d)))} – ${files.length} ملف، ${pages.length} ورقة، ${rems.length} ميعاد. عشان ترجّعها: التطبيق ← الإعدادات ← «استرجاع نسخة» واختار الملف ده.</p>
+    const html=`<div style="padding:24px;direction:rtl;font-size:14px;page-break-after:always;break-after:page"><h2 style="margin:0">نسخة احتياطية من ذكّرني</h2><p>${esc(fmtDate(isoLocal(d)))} – ${files.length} ملف، ${pages.length} ورقة، ${rems.length} ميعاد. عشان ترجّعها: التطبيق ← الإعدادات ← «استرجاع نسخة» واختار الملف ده.</p>
       ${files.map(f=>`<p style="margin:6px 0"><b>${esc(f.title)}</b> (${esc(f.type||'')}، ${byF(f.id)} ورقة)${Object.entries(f.data||{}).filter(([k,v])=>v).map(([k,v])=>' · '+esc(v)).join('')}</p>`).join('')}</div>
       <img class="zkdata" src="${u(pic)}" style="width:100%;image-rendering:pixelated;page-break-after:always;break-after:page" alt="">`+pages.map(p=>`<img src="${u(p.blob)}" alt="">`).join('');
-    document.body.append(pa);await Promise.all([...pa.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
-    const old=document.title;document.title=`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const fin=()=>{document.title=old;setTimeout(()=>{pa.remove();urls.forEach(x=>URL.revokeObjectURL(x))},1500);window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);
-    done();window.print()}catch(e){done();pa&&pa.remove();toast('ما اتعملتش النسخة: '+(e.message||e))}}
+    return setPrintArea(html,urls,`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)}catch(e){toast('ما اتعملتش النسخة: '+(e.message||e))}}
+
 /* minimal PDF reader: pull image streams out of a PDF */
 async function pdfImages(f){const buf=new Uint8Array(await f.arrayBuffer());const txt=new TextDecoder('latin1').decode(buf);const out=[];
   const objAt=n=>{const m=new RegExp('(?:^|[\\r\\n\\s])'+n+'\\s+0\\s+obj').exec(txt);return m?m.index+m[0].length:-1};
