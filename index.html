@@ -229,7 +229,7 @@ h4.fh{margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line);colo
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='3.2';
+const APP_VER='3.3';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -623,6 +623,14 @@ function doPrint(){const go=()=>{const old=document.title;document.title=printTi
   /* print right inside the tap when the pictures are ready (some browsers ignore print() later) */
   if(printReady&&printReady.done)go();else if(printReady){const b=busy('ثانية واحدة…');printReady.then(()=>{b();go()})}}
 async function printPages(pages,title){await preparePages(pages,title);printReady.done=true;doPrint()}
+/* print every paper of the given files in one go: one paper per page, files in list order.
+   The pages are prepared while the sheet is open so the tap on the button can call print() right away. */
+async function printAll(files){const done=busy('بيجهز الأوراق…');const pages=[];try{for(const f of files)pages.push(...await pagesOf(f.id))}finally{done()}
+  if(!pages.length){toast('مفيش أوراق متصورة لسه');return}
+  sheet(`<h3>طباعة كل الأوراق</h3><p class="note">${pages.length} ورقة من ${files.length} ملف، كل ورقة في صفحة لوحدها وبنفس ترتيب الملفات.</p>
+  <button class="btn p" style="width:100%" data-pa disabled>بيجهز الصفحات…</button>
+  <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. <b>دوس على اسم الطابعة اللي فوق</b> واختار طابعتك، أو اختار <b>«حفظ بتنسيق PDF»</b> لو تحب تحفظهم كلهم في ملف واحد.</li><li>استنى الصفحات كلها تظهر وبعدين دوس «طباعة».</li></ol>
+  <div class="acts"><button class="btn" data-c>إلغاء</button></div>`,(s,c)=>{const pb=s.querySelector('[data-pa]');preparePages(pages,'ذكرني - كل الأوراق').then(()=>{pb.disabled=false;pb.textContent='🖨 اطبع '+pages.length+' ورقة'});pb.onclick=()=>doPrint();s.querySelector('[data-c]').onclick=()=>c()})}
 const HUAWEI=/HuaweiBrowser|HuaweiBrowser|HMSCore|HuaweiBrowser/i.test(navigator.userAgent);
 function printBlock(opts){return opts&&opts.pages&&opts.pages.length?`<div class="section" style="margin:8px 0;border:2px solid var(--wa)"><p style="margin:0 0 8px"><b>الطريقة اللي بتشتغل على متصفح هواوي:</b></p><button class="btn wa" style="width:100%" data-print>📄 احفظه PDF على الموبايل</button>
   <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. <b>دوس على اسم الطابعة اللي فوق</b> (زي TOSHIBA) واختار <b>«حفظ بتنسيق PDF»</b> (Save as PDF). استنى الصفحات تظهر.</li><li>دوس زرار <b>PDF</b> الأصفر أو «حفظ»، واحفظه في <b>التنزيلات</b>.</li><li>افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف.</li></ol></div>`:''}
@@ -678,7 +686,7 @@ async function vHome(my){
   if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><button class="shapp" data-shareapp aria-label="شارك التطبيق">${I.shr}</button><div class="brand"><img src="icon-192.png" alt=""><div><h1>ذكّرني</h1><p>${files.length?`${files.length} ملف${rems.length?' · '+rems.length+' ميعاد قريب':''}`:'أوراقك الرسمية ومواعيدها في مكان واحد'}</p></div></div><button class="search" onclick="location.hash='#search'">${I.search.replace('<svg','<svg width="22" height="22"')}<span>ابحث في الأوراق…</span></button></header>
   <main>${files.length&&backupDue()?`<div class="section" style="border-color:var(--wa)"><b>النسخة الاحتياطية جاهزة</b><p class="note">${BK.last()?'آخر نسخة '+relDay(dayDiff(isoLocal(new Date(BK.last())))):'لسه معملتش أي نسخة'}. ابعتها على واتساب عشان أوراقك متضيعش لو حصل حاجة للموبايل.</p><button class="btn wa" data-bk>${I.send} ابعت النسخة${BK.num()?' لـ '+esc(BK.num()):''}</button></div>`:''}${rems.length?`<h2>مواعيد قريبة</h2><div class="list">${rems.map(r=>remRow(r,files)).join('')}</div>`:''}
-  <h2>الملفات</h2>${files.length?`<div class="chips">${['الكل',...TYPES.filter(t=>counts[t])].map(t=>`<button class="${t===filter?'on':''}" data-t="${esc(t)}">${esc(t)}${t==='الكل'?'':' ('+counts[t]+')'}</button>`).join('')}</div><div class="list">${cards||'<div class="empty">مفيش ملفات من النوع ده</div>'}</div>`
+  <h2>الملفات</h2>${files.length?`<div class="chips">${['الكل',...TYPES.filter(t=>counts[t])].map(t=>`<button class="${t===filter?'on':''}" data-t="${esc(t)}">${esc(t)}${t==='الكل'?'':' ('+counts[t]+')'}</button>`).join('')}</div><button class="btn" style="width:100%;margin-bottom:10px" data-printall>🖨 اطبع كل الأوراق${filter==='الكل'?'':' ('+esc(filter)+')'}</button><div class="list">${cards||'<div class="empty">مفيش ملفات من النوع ده</div>'}</div>`
   :`<div class="empty"><p><b>ابدأ بأول ملف</b><br>اختار نوع الورقة، وبعدها صوّرها والتطبيق هيقرا بياناتها.</p><div class="tgrid">${TYPES.map(t=>`<button type="button" data-newt="${esc(t)}" style="--c:${tcol(t)}">${tico(t)}<span>${esc(t)}</span></button>`).join('')}</div><button class="btn p" data-new style="margin-top:12px">${I.plus} ملف جديد</button></div>`}</main>
   <button class="fab" data-new>${I.plus} ملف جديد</button>${nav('#')}`;
   app.onclick=safe(async e=>{const t=e.target;
@@ -687,6 +695,7 @@ async function vHome(my){
     const nt=t.closest('[data-newt]');if(nt)return editFile(null,nt.dataset.newt);
     if(t.closest('[data-new]'))return editFile();
     if(t.closest('[data-bk]'))return backupFlow();
+    if(t.closest('[data-printall]'))return printAll(shown);
     remClicks(t);
   });
 }
