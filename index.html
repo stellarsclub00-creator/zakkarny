@@ -63,6 +63,10 @@ h2{font-size:18px;margin:18px 2px 10px}
 .pg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;text-align:start}
 .pg img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--pri2)}
 .pg span{display:block;padding:6px 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;width:100%;text-align:start}
+.att .ai{width:48px;height:48px;border-radius:12px;background:var(--pri2);color:var(--pri);display:grid;place-items:center;flex:none;overflow:hidden;font-size:22px}
+.att .ai img{width:100%;height:100%;object-fit:cover}.att .ai svg{width:24px;height:24px}
+.att .an{flex:1;min-width:0}.att .an b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.att .an small{color:var(--mute);font-size:13px}
 .meta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
 .meta div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .meta div:last-child{border:0}.meta span{color:var(--mute)}.meta b{font-weight:500;text-align:end;overflow-wrap:anywhere}
@@ -87,7 +91,8 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .sheet .acts{display:flex;gap:10px;margin-top:6px}.sheet .acts .btn{flex:1}
 .opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;border:1px solid var(--line);background:var(--bg);border-radius:14px;margin-bottom:10px;text-align:start}
-.opt svg{width:28px;height:28px;color:var(--pri);flex:none}.opt b{display:block}.opt small{color:var(--mute)}
+.opt svg{width:28px;height:28px;color:var(--pri);flex:none}
+a.opt{text-decoration:none;color:inherit}.opt b{display:block}.opt small{color:var(--mute)}
 .toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#14161a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;max-width:90vw;text-align:center;animation:fd .2s;display:flex;gap:12px;align-items:center}
 .toast button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
 .ov{position:fixed;inset:0;background:#0b0f10;color:#fff;z-index:30;display:flex;flex-direction:column}
@@ -225,11 +230,12 @@ h4.fh{margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line);colo
 <div id="app"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
+<input type="file" id="att" multiple hidden>
 <input type="file" id="imp" accept=".txt,.json,.pdf,text/plain,application/json,application/pdf" hidden>
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='3.2';
+const APP_VER='3.3';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -255,6 +261,7 @@ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 shr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
 plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>',
 rot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
 x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
 pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
@@ -280,7 +287,7 @@ const safe=fn=>async(...a)=>{try{return await fn(...a)}catch(e){console.error(e)
 
 /* ========== storage ========== */
 let db=null;
-function openDB(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('zakkarny',1)}catch(e){return rej(e)}r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('pages')){const p=d.createObjectStore('pages',{keyPath:'id'});p.createIndex('fileId','fileId')}if(!d.objectStoreNames.contains('reminders'))d.createObjectStore('reminders',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();res(db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
+function openDB(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('zakkarny',2)}catch(e){return rej(e)}r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('attach')){const a=d.createObjectStore('attach',{keyPath:'id'});a.createIndex('fileId','fileId')}if(!d.objectStoreNames.contains('pages')){const p=d.createObjectStore('pages',{keyPath:'id'});p.createIndex('fileId','fileId')}if(!d.objectStoreNames.contains('reminders'))d.createObjectStore('reminders',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();res(db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
 const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const st=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
 const all=s=>req(st(s).getAll());
@@ -289,6 +296,7 @@ const markDirty=()=>{try{localStorage.setItem('dirtyAt',Date.now())}catch(e){}};
 const put=(s,v,quiet)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(v);t.oncomplete=()=>{if(!quiet)markDirty();res(v)};t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('المساحة ممكن تكون خلصت'))});
 const del=(s,id)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(id);t.oncomplete=()=>{markDirty();res()};t.onerror=()=>rej(t.error)});
 const pagesOf=fid=>req(st('pages').index('fileId').getAll(fid)).then(a=>a.sort((x,y)=>x.order-y.order));
+const attOf=fid=>req(st('attach').index('fileId').getAll(fid)).then(a=>a.sort((x,y)=>(x.order||0)-(y.order||0)));
 const urls=new Map();
 const url=(key,blob)=>{if(!blob)return '';if(!urls.has(key))urls.set(key,URL.createObjectURL(blob));return urls.get(key)};
 const dropUrl=key=>{for(const k of[key,key+'t']){if(urls.has(k)){URL.revokeObjectURL(urls.get(k));urls.delete(k)}}};
@@ -647,26 +655,66 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   return 'downloaded';
 }
 function waText(text){const u=encodeURIComponent(text);sheet(`<h3>ابعت البيانات كرسالة</h3><pre style="white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:12px;max-height:40vh;overflow:auto;margin:0 0 10px">${esc(text)}</pre><div class="acts"><a class="btn wa" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-cp>⧉ نسخ</button></div><p class="note">لو واتساب ما فتحش، دوس «نسخ» وبعدين الصق الرسالة في المحادثة.</p>`,(s,c)=>{s.querySelector('[data-cp]').onclick=()=>copyText(text);s.querySelector('a').addEventListener('click',()=>setTimeout(c,400))})}
-function shareMenu(file,pages){migrate(file);const hasData=fieldsOf(file.type).some(x=>file.data[x.k]);
-  if(!pages.length&&!hasData){toast('مفيش أوراق ولا بيانات في الملف ده لسه');return}
+function shareMenu(file,pages,atts){migrate(file);atts=atts||[];const hasData=fieldsOf(file.type).some(x=>file.data[x.k]);
+  if(!pages.length&&!hasData&&!atts.length){toast('مفيش أوراق ولا بيانات في الملف ده لسه');return}
   const pdfP=pages.length?makePdf(pages).catch(()=>null):null;
   sheet(`<h3>إرسال «${esc(file.title)}»</h3>
   ${pages.length?`<button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق الأصلية (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
   <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>`:''}
   ${hasData?`<button class="opt" data-k="card">${tico(file.type)}<span><b>كارت البيانات</b><small>صورة مرتبة فيها كل البيانات (PDF أو صورة)</small></span></button>
   <button class="opt" data-k="txt">${I.send}<span><b>البيانات كرسالة</b><small>نص تقدر تنسخه أو تبعته على واتساب</small></span></button>`:''}
+  ${atts.length?`<button class="opt" data-k="att">${I.clip}<span><b>المرفقات (${atts.length})</b><small>${esc(atts.slice(0,3).map(a=>a.name).join('، '))}${atts.length>3?'…':''}</small></span></button>`:''}
   ${pages.length?`<button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ PDF في التنزيلات من غير إرسال</small></span></button>`:''}
   <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();
     if(k==='txt')return waText(dataText(file));
+    if(k==='att')return shareFiles(atts.map(attFile),file.title,'',{title:file.title});
     if(k==='card'){const done=busy('بيجهز الكارت…');let cp;try{cp=await cardPage(file,pages)}finally{done()}return shareFiles([new File([cp.blob],safeName(file.title)+' - بيانات.jpg',{type:'image/jpeg'})],file.title,'',{pages:[cp],title:file.title+' - بيانات'})}if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})],'',null,{pages,title:file.title})}await sendPages(file,pages,k,pdfP)})});
 }
 async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title,'',{pages,title:file.title})}
+
+/* ========== attachments: any extra file kept with the paper (PDF, picture, Word, voice note…) ========== */
+let attCtx=null;
+const ATT_MAX=60*1048576;
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو';
+const attKind=a=>{const t=a.type||(a.blob&&a.blob.type)||'',n=String(a.name||'').toLowerCase();if(/^image\//.test(t))return 'img';if(t==='application/pdf'||/\.pdf$/.test(n))return 'pdf';if(/^audio\//.test(t)||/\.(mp3|m4a|aac|ogg|opus|wav|amr)$/.test(n))return 'aud';if(/^video\//.test(t)||/\.(mp4|mov|3gp|mkv|webm)$/.test(n))return 'vid';if(/word|officedocument|msword|excel|powerpoint|text\//.test(t)||/\.(docx?|xlsx?|pptx?|txt|csv|rtf)$/.test(n))return 'doc';return 'file'};
+const ATT_LBL={img:'صورة',pdf:'PDF',aud:'تسجيل صوت',vid:'فيديو',doc:'مستند',file:'ملف'};
+const attMime=a=>a.type||(a.blob&&a.blob.type)||'application/octet-stream';
+const attFile=a=>new File([a.blob],a.name||'مرفق',{type:attMime(a)});
+function attIcon(a){const k=attKind(a);if(k==='img'&&a.thumb)return `<img src="${url(a.id+'t',a.thumb)}" alt="">`;if(k==='pdf')return I.pdf;if(k==='img')return I.gal;if(k==='aud')return '🎤';if(k==='vid')return '🎬';return I.doc}
+function attRow(a,sub){return `<button class="att" data-att="${esc(a.id)}"><span class="ai">${attIcon(a)}</span><span class="an"><b dir="auto">${esc(a.name)}</b><small>${ATT_LBL[attKind(a)]} · ${fmtSize(a.size||a.blob.size)}${sub?' · '+esc(sub):''}</small></span><span class="chev" aria-hidden="true">‹</span></button>`}
+async function addAttachments(fileId,list){const f=await get('files',fileId);if(!f)return 0;let n=0,order=Date.now();const done=busy('بيحفظ المرفقات…');
+  try{for(const fl of list){if(fl.size>ATT_MAX){toast(`«${fl.name}» أكبر من ${fmtSize(ATT_MAX)} فما اتحفظش`,null,null,5000);continue}
+    let thumb=null;if(/^image\//.test(fl.type)){try{thumb=await makeThumb(fl)}catch(e){}}
+    await put('attach',{id:uid(),fileId,name:fl.name||('مرفق '+(n+1)),type:fl.type||'',size:fl.size,blob:fl.slice(0,fl.size,fl.type),thumb,order:order++,created:Date.now()});n++}
+    if(n){f.updated=Date.now();await put('files',f)}}finally{done()}return n}
+/* a real https link served by the service worker opens in the phone's own viewer (blob: links often just download) */
+async function attOpenUrl(a){const fl=attFile(a);let href=URL.createObjectURL(fl);setTimeout(()=>URL.revokeObjectURL(href),600000);
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches){const c=await caches.open('zakkarny-dl');const u=new URL('dl/'+uid()+'/'+encodeURIComponent(fl.name),location.href).href;await c.put(u,new Response(fl,{headers:{'Content-Type':fl.type,'Content-Length':String(fl.size),'Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(fl.name)}}));return u}}catch(e){}return href}
+function attSheet(f,a,onChange){const k=attKind(a);const when=a.created?new Date(a.created).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}):'';
+  sheet(`<h3 dir="auto" style="overflow-wrap:anywhere">${esc(a.name)}</h3><p class="note">${ATT_LBL[k]} · ${fmtSize(a.size||a.blob.size)}${when?' · اتضاف '+esc(when):''} · في «${esc(f.title)}»</p>
+  ${k==='img'?`<img src="${url(a.id,a.blob)}" alt="" data-k="open" style="display:block;width:100%;max-height:36vh;object-fit:contain;border-radius:12px;background:var(--bg);margin-bottom:10px">`:''}
+  <a class="opt" data-k="open" href="${esc(url(a.id,a.blob))}" target="_blank" rel="noopener">${k==='img'?I.gal:k==='pdf'?I.pdf:I.doc}<span><b>افتح</b><small>${k==='img'?'اعرض الصورة بالحجم الكامل':k==='pdf'?'يتفتح في قارئ الـPDF اللي على الموبايل':'يتفتح بالتطبيق المناسب على الموبايل'}</small></span></a>
+  <button class="opt" data-k="send">${I.send}<span><b>إرسال</b><small>ابعته على واتساب أو أي تطبيق تاني</small></span></button>
+  <button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ في التنزيلات</small></span></button>
+  <button class="opt" data-k="ren">✎<span><b>تغيير الاسم</b></span></button>
+  <button class="opt" data-k="del" style="color:var(--red)">${I.x}<span><b>حذف المرفق</b><small>الورقة نفسها مش هتتأثر</small></span></button>`,(s,close)=>{
+    const op=s.querySelector('a[data-k="open"]');if(k!=='img')attOpenUrl(a).then(u=>{op.href=u});
+    s.onclick=safe(async e=>{const el=e.target.closest('[data-k]');const kk=el&&el.dataset.k;if(!kk)return;
+      if(kk==='open'){if(k==='img'){e.preventDefault();bigImage(url(a.id,a.blob));return}setTimeout(close,400);return}
+      close();
+      if(kk==='send')return shareFiles([attFile(a)],f.title+' – '+a.name,'',{title:f.title+' - '+a.name});
+      if(kk==='dl')return saveFiles([attFile(a)],'',null,{title:f.title+' - '+a.name});
+      if(kk==='ren')return renameAtt(a,onChange);
+      if(kk==='del'){if(await ask(`تحذف المرفق «${a.name}»؟`)){await del('attach',a.id);dropUrl(a.id);toast('اتحذف المرفق');onChange()}}})})}
+function renameAtt(a,onChange){sheet(`<h3>اسم المرفق</h3><label class="f">الاسم<input id="an" dir="auto" value="${esc(a.name)}"></label><div class="acts"><button class="btn p" data-ok>حفظ</button></div>`,(s,c)=>{const inp=s.querySelector('#an');inp.focus();const m=/\.[a-z0-9]{1,5}$/i.exec(a.name||'');if(m)inp.setSelectionRange(0,a.name.length-m[0].length);else inp.select();
+  const ok=async()=>{let v=inp.value.trim();if(!v)return;const ext=(/\.[a-z0-9]{1,5}$/i.exec(a.name||'')||[''])[0];if(ext&&!v.toLowerCase().endsWith(ext.toLowerCase()))v+=ext;a.name=v;await put('attach',a);c();onChange()};s.querySelector('[data-ok]').onclick=safe(ok);inp.onkeydown=e=>{if(e.key==='Enter')ok()}})}
+$('#att').onchange=safe(async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length||!attCtx)return;const n=await addAttachments(attCtx,fs);if(n)toast(n===1?'اتضاف المرفق ✓':`اتضاف ${n} مرفقات ✓`);render()});
 
 /* ========== views ========== */
 let filter='الكل';
 const nav=cur=>`<nav class="bn">${[['#','الأوراق',I.folder],['#search','بحث',I.search],['#rem','المواعيد',I.bell],['#set','الإعدادات',I.gear]].map(([h,t,ic])=>`<a href="${h}" class="${cur===h?'on':''}">${ic}<span>${t}</span>${h==='#rem'?'<i hidden></i>':''}</a>`).join('')}</nav>`;
 function expBadge(f){if(!f.expiry)return '';const n=dayDiff(f.expiry);if(n<0)return `<span class="badge bad">منتهية ${relDay(n)}</span>`;if(n<=60)return `<span class="badge warn">تنتهي ${relDay(n)}</span>`;return ''}
-async function fileCard(f){const ps=await pagesOf(f.id);const t=ps[0];return `<button class="fc" style="--c:${tcol(f.type)}" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:`<span class="ti">${tico(f.type)}</span>`}</span><span class="fi"><b>${esc(f.title)}</b><small><span class="tt">${tico(f.type)}${esc(f.type||'')}</span>${f.number?' · <span dir="auto">'+esc(f.number)+'</span>':''} · ${ps.length} ورقة</small>${expBadge(f)}</span><span class="chev" aria-hidden="true">‹</span></button>`}
+async function fileCard(f){const ps=await pagesOf(f.id),na=(await attOf(f.id)).length;const t=ps[0];return `<button class="fc" style="--c:${tcol(f.type)}" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:`<span class="ti">${tico(f.type)}</span>`}</span><span class="fi"><b>${esc(f.title)}</b><small><span class="tt">${tico(f.type)}${esc(f.type||'')}</span>${f.number?' · <span dir="auto">'+esc(f.number)+'</span>':''} · ${ps.length} ورقة${na?' · '+na+' مرفق':''}</small>${expBadge(f)}</span><span class="chev" aria-hidden="true">‹</span></button>`}
 function remRow(r,files){const f=files&&files.find(x=>x.id===r.fileId);const n=dayDiff(r.date);return `<div class="rem ${remState(r)}"><div class="t"><b>${esc(r.title)}</b><small>${relDay(n)} · ${esc(fmtDate(r.date))}${r.time?' · '+esc(fmtTime(r.time)):''}${r.repeat&&r.repeat!=='none'?' · '+REPEAT[r.repeat]:''}${f?' · '+esc(f.title):''}</small></div><div class="acts"><button class="btn s" data-done="${esc(r.id)}">تم</button><button class="btn s" data-er="${esc(r.id)}">تعديل</button></div></div>`}
 
 async function vHome(my){
@@ -695,16 +743,17 @@ async function markDone(id){const r=await get('reminders',id);if(!r)return;if(r.
 
 async function vFile(id,my){
   const f=await get('files',id);if(!f){go('#');return}
-  const ps=await pagesOf(id);
+  const ps=await pagesOf(id),as=await attOf(id);
   const rems=(await activeRems()).filter(r=>r.fileId===id);
   if(my!==undefined&&my!==rendering)return;
   const dc=await docCard(f,ps);if(my!==undefined&&my!==rendering)return;
-  app.innerHTML=`<header class="top" style="--hc:${tcol(f.type)}"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p class="tp">${tico(f.type)}${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
+  app.innerHTML=`<header class="top" style="--hc:${tcol(f.type)}"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p class="tp">${tico(f.type)}${esc(f.type||'')} · ${ps.length} ورقة${as.length?' · '+as.length+' مرفق':''}</p></div></div></header>
   <main>
   <div class="qa"><button data-scan="cam"><span class="ic" style="background:var(--pri)">${I.scan}</span>صوّر ورقة</button><button data-scan="gal"><span class="ic" style="background:#6b5bd2">${I.gal}</span>من الصور</button><button data-share><span class="ic" style="background:var(--wa)">${I.send}</span>واتساب</button><button data-dlf><span class="ic" style="background:#d14b3c">${I.pdf}</span>PDF</button></div>
   ${expBadge(f)?`<div style="margin-top:12px">${expBadge(f)}</div>`:''}
   ${dc}
   <h2>الأوراق الأصلية</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
+  <h2>مرفقات إضافية</h2>${as.length?`<div class="list">${as.map(a=>attRow(a)).join('')}</div>`:`<p class="note" style="margin:0 2px">ضيف مع الورقة أي ملف تاني ليه علاقة بيها: PDF، صورة، إيصال، عقد، تسجيل صوت… بيتحفظ على الموبايل زي الأوراق.</p>`}<button class="btn" style="margin-top:8px" data-addatt>${I.clip} إضافة مرفق</button>
   <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
   ${readStatus(f,ps)}
   <div style="margin-top:18px"><button class="btn d" data-delf>حذف الملف</button></div>
@@ -712,7 +761,9 @@ async function vFile(id,my){
   app.onclick=safe(async e=>{const t=e.target;
     if(t.closest('[data-back]')){const h0=location.hash;if(prevHash!==null&&!prevHash.startsWith('#f-')){history.back();setTimeout(()=>{if(location.hash===h0)go('#')},450)}else go('#');return}
     const sc=t.closest('[data-scan]');if(sc)return startScan(id,sc.dataset.scan);
-    if(t.closest('[data-share]'))return shareMenu(f,ps);
+    if(t.closest('[data-share]'))return shareMenu(f,ps,as);
+    if(t.closest('[data-addatt]')){attCtx=id;const i=$('#att');i.value='';i.click();return}
+    const ab=t.closest('[data-att]');if(ab){const a=as.find(x=>x.id===ab.dataset.att);if(a)attSheet(f,a,render);return}
     if(t.closest('[data-dlf]')){if(!ps.length){toast('مفيش أوراق في الملف ده لسه');return}const done=busy('بيجهز الملف…');let b;try{b=await makePdf(ps)}finally{done()}return saveFiles([new File([b],safeName(f.title)+'.pdf',{type:'application/pdf'})],'كل أوراق «'+esc(f.title)+'» في ملف PDF واحد.',null,{pages:ps,title:f.title})}
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
     if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
@@ -724,7 +775,7 @@ async function vFile(id,my){
     if(t.closest('[data-setnum]'))return editFile(f);
     if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';x.ocrErr='';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
     const st_=t.closest('[data-settext]');if(st_){const p=ps.find(x=>x.id===st_.dataset.settext);return showText(p)}
-    if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');go('#')}return}
+    if(t.closest('[data-delf]')){if(await ask(`تحذف «${f.title}» وكل أوراقه (${ps.length})${as.length?' ومرفقاته ('+as.length+')':''}؟ مش هتقدر ترجّعه.`)){for(const x of ps){await del('pages',x.id);dropUrl(x.id)}for(const x of as){await del('attach',x.id);dropUrl(x.id)}for(const r of await all('reminders'))if(r.fileId===id)await del('reminders',r.id);await del('files',id);toast('اتحذف');go('#')}return}
     remClicks(t);
   });
 }
@@ -964,14 +1015,14 @@ async function vSearch(my){
   if(my!==undefined&&my!==rendering)return;
   app.innerHTML=`<header class="top"><h1>بحث</h1><label class="search">${I.search.replace('<svg','<svg width="22" height="22"')}<input id="q" type="search" placeholder="اسم، رقم، نوع، ملاحظة…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label></header><main id="res"></main>${nav('#search')}`;
   const inp=$('#q');setTimeout(()=>inp.focus(),50);let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{q=inp.value;results()},150)};
-  app.onclick=safe(async e=>{const t=e.target;const fb=t.closest('[data-f]');if(fb)return go('#f-'+fb.dataset.f);const pb=t.closest('[data-pp]');if(pb){const [fid,pid]=pb.dataset.pp.split('|');const f=await get('files',fid);if(f)viewer(f,await pagesOf(fid),pid);return}remClicks(t)});
+  app.onclick=safe(async e=>{const t=e.target;const fb=t.closest('[data-f]');if(fb)return go('#f-'+fb.dataset.f);const pb=t.closest('[data-pp]');if(pb){const [fid,pid]=pb.dataset.pp.split('|');const f=await get('files',fid);if(f)viewer(f,await pagesOf(fid),pid);return}const ab=t.closest('[data-att]');if(ab){const a=await get('attach',ab.dataset.att);const f=a&&await get('files',a.fileId);if(f)attSheet(f,a,results);return}remClicks(t)});
   await results();
 }
 function hl(s,terms){let h=esc(s);for(const t of terms){if(!t)continue;/* highlight only when exact (non-normalized) */const i=h.toLowerCase().indexOf(esc(t).toLowerCase());if(i>=0)h=h.slice(0,i)+'<mark>'+h.slice(i,i+esc(t).length)+'</mark>'+h.slice(i+esc(t).length)}return h}
 async function results(){
   const res=$('#res');if(!res)return;
   const terms=norm(q).split(/\s+/).filter(Boolean);
-  const files=await all('files'),pages=await all('pages'),rems=await all('reminders');
+  const files=await all('files'),pages=await all('pages'),rems=await all('reminders'),atts=await all('attach');
   const fileById=Object.fromEntries(files.map(f=>[f.id,f]));
   const match=txt=>{const n=norm(txt);return terms.every(t=>n.includes(t))};
   if(!terms.length){res.innerHTML=files.length?`<h2>كل الملفات (${files.length})</h2><div class="list">${(await Promise.all(files.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'ar')).map(fileCard))).join('')}</div>`:'<div class="empty">لسه مفيش ملفات تتبحث فيها</div>';return}
@@ -979,11 +1030,13 @@ async function results(){
   const pr=pages.filter(p=>fileById[p.fileId]&&!fr.includes(fileById[p.fileId])&&match(p.name+' '+fileById[p.fileId].title+' '+toLatin(p.text||''))).slice(0,30);
   const pn=pages.filter(p=>fileById[p.fileId]&&match(p.name+' '+toLatin(p.text||''))&&fr.includes(fileById[p.fileId])).slice(0,30);
   const rr=rems.filter(r=>!r.done&&match(r.title+' '+(r.notes||'')+' '+(fileById[r.fileId]?.title||'')));
+  const ar=atts.filter(a=>fileById[a.fileId]&&match(a.name+' '+fileById[a.fileId].title)).slice(0,30);
   const raw=q.trim().split(/\s+/);
   let h='';
   if(fr.length)h+=`<h2>ملفات (${fr.length})</h2><div class="list hit">${(await Promise.all(fr.map(fileCard))).join('')}</div>`;
   const pall=[...pn,...pr];
   if(pall.length)h+=`<h2>أوراق (${pall.length})</h2><div class="pages hit">${pall.map(p=>`<button class="pg" data-pp="${esc(p.fileId)}|${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${hl(p.name,raw)}</span><span class="note" style="padding-top:0">${esc(fileById[p.fileId].title)}</span></button>`).join('')}</div>`;
+  if(ar.length)h+=`<h2>مرفقات (${ar.length})</h2><div class="list hit">${ar.map(a=>attRow(a,fileById[a.fileId].title)).join('')}</div>`;
   if(rr.length)h+=`<h2>مواعيد (${rr.length})</h2><div class="list">${rr.map(r=>remRow(r,files)).join('')}</div>`;
   res.innerHTML=h||`<div class="empty">مفيش نتايج لـ «${esc(q)}»</div>`;
 }
@@ -991,10 +1044,10 @@ async function results(){
 async function vSet(my){
   let est='';try{const e=await navigator.storage.estimate();est=`مستخدم ${(e.usage/1048576).toFixed(1)} ميجا`}catch(e){}
   let persisted=false;try{persisted=await navigator.storage.persisted()}catch(e){}
-  const nf=(await all('files')).length,np=(await all('pages')).length;
+  const nf=(await all('files')).length,np=(await all('pages')).length,na=(await all('attach')).length;
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(my!==undefined&&my!==rendering)return;
-  app.innerHTML=`<header class="top"><h1>الإعدادات</h1><p>${nf} ملف · ${np} ورقة ${est?'· '+est:''}</p></header><main>
+  app.innerHTML=`<header class="top"><h1>الإعدادات</h1><p>${nf} ملف · ${np} ورقة${na?' · '+na+' مرفق':''} ${est?'· '+est:''}</p></header><main>
   ${standalone?'':`<div class="section"><b>ثبّت التطبيق على الشاشة الرئيسية</b><p class="note">من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق». على الآيفون من سفاري: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». بعدها يفتح زي أي تطبيق ويشتغل من غير نت.</p>${installEvt?'<button class="btn p" data-inst>تثبيت الآن</button>':''}</div>`}
   <div class="section" style="border-inline-start:4px solid var(--wa)"><b>شارك التطبيق مع حد</b><p class="note">ابعت لينك التطبيق لأي حد على واتساب، يفتحه من موبايله ويثبّته. أوراقك انت <b>مش</b> بتتبعت معاه، كل واحد ورقه على موبايله بس.</p><button class="btn wa" data-shareapp>${I.shr} شارك التطبيق</button></div>
   <div class="section"><b>نسخة احتياطية</b><p class="note">كل أوراقك محفوظة على الموبايل ده بس. التطبيق بيجهّز نسخة احتياطية لوحده في الميعاد اللي تختاره، ويظهرلك زرار تبعتها بيه على واتساب. لو الموبايل ضاع أو اتغيّر، افتح الملف ده من «استرجاع نسخة».</p>
@@ -1016,7 +1069,8 @@ let bkBuilding=null;
 function buildBackup(){if(bkBuilding)return bkBuilding;
   bkBuilding=(async()=>{const at=Date.now();const meta=[],parts=[];let off=0;
     for(const p of await all('pages')){const{blob,thumb,...rest}=p;const m={...rest,b:[off,blob.size,blob.type||'image/jpeg']};parts.push(blob);off+=blob.size;if(thumb){m.t=[off,thumb.size];parts.push(thumb);off+=thumb.size}meta.push(m)}
-    const hb=new TextEncoder().encode(JSON.stringify({app:'zakkarny',v:2,at,files:await all('files'),reminders:await all('reminders'),pages:meta}));
+    const am=[];for(const a of await all('attach')){const{blob,thumb,...rest}=a;const m={...rest,b:[off,blob.size,blob.type||a.type||'application/octet-stream']};parts.push(blob);off+=blob.size;if(thumb){m.t=[off,thumb.size];parts.push(thumb);off+=thumb.size}am.push(m)}
+    const hb=new TextEncoder().encode(JSON.stringify({app:'zakkarny',v:2,at,files:await all('files'),reminders:await all('reminders'),pages:meta,attach:am}));
     const d=new Date();return new File(['ZKBK2\n',String(hb.length).padStart(12,'0'),'\n',hb,...parts],`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.txt`,{type:'text/plain'})})().finally(()=>{bkBuilding=null});return bkBuilding}
 const markSent=()=>{try{localStorage.setItem('lastBackup',Date.now())}catch(e){}toast('تمام ✓ اتسجّل إن النسخة اتبعتت');if(location.hash==='#set'||!location.hash||location.hash==='#')render()};
 async function sendBackup(file){const num=BK.num();const r=await shareFiles([file],'نسخة احتياطية من ذكّرني'+(num?' – ابعتها لـ '+num:''),num?waIntl(num):'',{onSent:markSent});if(r==='shared')markSent()}
@@ -1041,12 +1095,13 @@ async function dataPicture(obj){let raw=new TextEncoder().encode(JSON.stringify(
 async function prepareBackup(){let pa;
   try{const files=await all('files'),rems=await all('reminders'),pages=(await all('pages')).sort((a,b)=>(a.order||0)-(b.order||0));
     const meta=[];for(const p of pages){const{blob,thumb,text,...rest}=p;meta.push({...rest,text:(text||'').slice(0,4000),sha:await sha(blob),size:blob.size})}
-    const pic=await dataPicture({app:'zakkarny',v:3,at:Date.now(),files,reminders:rems,pages:meta});
+    const atts=(await all('attach')).sort((a,b)=>(a.order||0)-(b.order||0)),am=[],apics=[];for(const a of atts){const{blob,thumb,...rest}=a;const m={...rest,size:blob.size};if((blob.type||a.type)==='image/jpeg'){m.sha=await sha(blob);apics.push(blob)}am.push(m)}
+    const pic=await dataPicture({app:'zakkarny',v:3,at:Date.now(),files,reminders:rems,pages:meta,attach:am});
     const urls=[];const u=b=>{const x=URL.createObjectURL(b);urls.push(x);return x};
-    const d=new Date();const byF=id=>pages.filter(p=>p.fileId===id).length;
+    const d=new Date();const byF=id=>pages.filter(p=>p.fileId===id).length;const attsOf=id=>atts.filter(a=>a.fileId===id);const skipped=atts.filter(a=>(a.blob.type||a.type)!=='image/jpeg').length;
     const html=`<div style="padding:24px;direction:rtl;font-size:14px;page-break-after:always;break-after:page"><h2 style="margin:0">نسخة احتياطية من ذكّرني</h2><p>${esc(fmtDate(isoLocal(d)))} – ${files.length} ملف، ${pages.length} ورقة، ${rems.length} ميعاد. عشان ترجّعها: التطبيق ← الإعدادات ← «استرجاع نسخة» واختار الملف ده.</p>
-      ${files.map(f=>`<p style="margin:6px 0"><b>${esc(f.title)}</b> (${esc(f.type||'')}، ${byF(f.id)} ورقة)${Object.entries(f.data||{}).filter(([k,v])=>v).map(([k,v])=>' · '+esc(v)).join('')}</p>`).join('')}</div>
-      <img class="zkdata" src="${u(pic)}" style="width:100%;image-rendering:pixelated;page-break-after:always;break-after:page" alt="">`+pages.map(p=>`<img src="${u(p.blob)}" alt="">`).join('');
+      ${files.map(f=>`<p style="margin:6px 0"><b>${esc(f.title)}</b> (${esc(f.type||'')}، ${byF(f.id)} ورقة)${Object.entries(f.data||{}).filter(([k,v])=>v).map(([k,v])=>' · '+esc(v)).join('')}${attsOf(f.id).length?'<br><small>📎 '+attsOf(f.id).map(a=>esc(a.name)).join('، ')+'</small>':''}</p>`).join('')}${skipped?`<p style="color:#a33">${skipped} مرفق مش صورة JPEG (زي PDF أو مستند) مش بيتحفظ في نسخة الـPDF دي، بيتحفظ في النسخة العادية اللي بتتبعت على واتساب بس.</p>`:''}</div>
+      <img class="zkdata" src="${u(pic)}" style="width:100%;image-rendering:pixelated;page-break-after:always;break-after:page" alt="">`+pages.map(p=>`<img src="${u(p.blob)}" alt="">`).join('')+apics.map(b=>`<img src="${u(b)}" alt="">`).join('');
     return setPrintArea(html,urls,`ذكرني-نسخة-احتياطية-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)}catch(e){toast('ما اتعملتش النسخة: '+(e.message||e))}}
 
 /* minimal PDF reader: pull image streams out of a PDF */
@@ -1070,20 +1125,23 @@ async function readPdfBackup(f){const imgs=await pdfImages(f);let d=null;
   const jpgs=[];for(const im of imgs)if(im.filter==='DCTDecode')jpgs.push({blob:new Blob([im.bytes],{type:'image/jpeg'}),w:im.w,h:im.h,used:false});
   for(const j of jpgs)j.sha=await sha(j.blob);
   for(const p of d.pages){let j=jpgs.find(x=>!x.used&&x.sha===p.sha);if(!j)j=jpgs.find(x=>!x.used&&x.w===p.w&&x.h===p.h);if(!j)throw new Error('فيه ورق ناقص من الملف');j.used=true;p.blob=j.blob;p.thumb=null;delete p.sha;delete p.size}
+  d.attach=(d.attach||[]).filter(a=>{const j=a.sha&&jpgs.find(x=>!x.used&&x.sha===a.sha);if(!j)return false;j.used=true;a.blob=j.blob;a.thumb=null;delete a.sha;delete a.size;return true});
   return d}
 function dataUrlToBlob(u){const i=u.indexOf(',');const meta=u.slice(5,i);const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:meta.split(';')[0]||'image/jpeg'})}
 async function makeThumb(blob){const c=await loadImage(blob);const k=Math.min(1,360/Math.max(c.width,c.height));const t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return toBlob(t,.7)}
 async function readBackup(f){const head=await f.slice(0,19).text();
   if(head.startsWith('%PDF'))return readPdfBackup(f);
   if(head.startsWith('ZKBK2\n')){const n=+head.slice(6,18);if(!(n>0))throw new Error('الملف مش سليم');const d=JSON.parse(await f.slice(19,19+n).text());const base=19+n;
-    d.pages=(d.pages||[]).map(m=>{const{b,t,...p}=m;if(!b||b[0]+b[1]+base>f.size)throw new Error('الملف ناقص، يمكن ما اتنزلش كامل');p.blob=f.slice(base+b[0],base+b[0]+b[1],b[2]);p.thumb=t?f.slice(base+t[0],base+t[0]+t[1],'image/jpeg'):null;return p});return d}
+    d.pages=(d.pages||[]).map(m=>{const{b,t,...p}=m;if(!b||b[0]+b[1]+base>f.size)throw new Error('الملف ناقص، يمكن ما اتنزلش كامل');p.blob=f.slice(base+b[0],base+b[0]+b[1],b[2]);p.thumb=t?f.slice(base+t[0],base+t[0]+t[1],'image/jpeg'):null;return p});
+    d.attach=(d.attach||[]).map(m=>{const{b,t,...a}=m;if(!b||b[0]+b[1]+base>f.size)throw new Error('الملف ناقص، يمكن ما اتنزلش كامل');a.blob=f.slice(base+b[0],base+b[0]+b[1],b[2]);a.thumb=t?f.slice(base+t[0],base+t[0]+t[1],'image/jpeg'):null;return a});return d}
   let d;try{d=JSON.parse(await f.text())}catch(_){throw new Error('الملف مش سليم')}
   d.pages=(d.pages||[]).map(p=>{if(typeof p.blob!=='string')throw new Error('الملف مش سليم');return{...p,blob:dataUrlToBlob(p.blob),thumb:p.thumb?dataUrlToBlob(p.thumb):null}});return d}
 $('#imp').onchange=safe(async e=>{const f=e.target.files[0];if(!f)return;const done=busy('بيسترجع…');try{const d=await readBackup(f);if(d.app!=='zakkarny')throw new Error('الملف ده مش نسخة من ذكّرني');
-  const files=(d.files||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'),rems=(d.reminders||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.date==='string'),pages=(d.pages||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.fileId==='string');
+  const files=(d.files||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'),rems=(d.reminders||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.date==='string'),pages=(d.pages||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.fileId==='string'),atts=(d.attach||[]).filter(x=>x&&typeof x.id==='string'&&typeof x.fileId==='string'&&x.blob);
   for(const p of pages)if(!p.thumb)p.thumb=await makeThumb(p.blob);
-  await new Promise((res,rej)=>{const t=db.transaction(['files','reminders','pages'],'readwrite');for(const x of files)t.objectStore('files').put(x);for(const x of rems)t.objectStore('reminders').put(x);for(const x of pages)t.objectStore('pages').put(x);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('مساحة الموبايل ممكن تكون خلصت'))});
-  done();toast(`اترجّع ${files.length} ملف و ${pages.length} ورقة ✓`);go('#')}catch(err){done();toast('مش قادر أسترجع: '+err.message)}});
+  for(const a of atts)if(!a.thumb&&/^image\//.test(a.type||a.blob.type)){try{a.thumb=await makeThumb(a.blob)}catch(e){a.thumb=null}}
+  await new Promise((res,rej)=>{const t=db.transaction(['files','reminders','pages','attach'],'readwrite');for(const x of files)t.objectStore('files').put(x);for(const x of rems)t.objectStore('reminders').put(x);for(const x of pages)t.objectStore('pages').put(x);for(const x of atts)t.objectStore('attach').put(x);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('مساحة الموبايل ممكن تكون خلصت'))});
+  done();toast(`اترجّع ${files.length} ملف و ${pages.length} ورقة${atts.length?' و '+atts.length+' مرفق':''} ✓`);go('#')}catch(err){done();toast('مش قادر أسترجع: '+err.message)}});
 
 /* ========== router ========== */
 let rendering=0;
