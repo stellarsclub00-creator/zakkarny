@@ -137,7 +137,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.6';
+const APP_VER='2.7';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -509,7 +509,7 @@ function dlButtons(ls){return ls.map(o=>{const ways=[];if(o.swUrl)ways.push(`<a 
 function bigImage(src){const ov=document.createElement('div');ov.className='ov';ov.style.zIndex=50;ov.innerHTML=`<div class="bar"><button class="ib" data-x>${I.x}</button><div class="grow">دوس على الصورة مطوّل واختار «حفظ الصورة» أو «تنزيل الصورة»</div></div><div style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center"><img src="${esc(src)}" style="max-width:100%;max-height:100%" alt=""></div>`;document.body.append(ov);const close=pushLayer(()=>ov.remove());ov.querySelector('[data-x]').onclick=()=>close()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigImage(b.dataset.big)}});
 async function saveFiles(files,intro,after,opts){const ls=await dlLinks(files);
-  sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${printBlock(opts)}${opts&&opts.pages?'<p class="note">طرق تانية (بتشتغل على Chrome):</p>':''}${dlButtons(ls)}
+  sheet(`<h3>حفظ على الموبايل</h3>${intro?`<p class="note">${intro}</p>`:''}${printBlock(opts)}${opts&&opts.pages&&HUAWEI?'':(opts&&opts.pages?'<p class="note">طرق تانية (بتشتغل على Chrome):</p>':'')+dlButtons(ls)}
   <p class="note">دوس «طريقة 1» والملف هيروح في <b>التنزيلات (Download)</b>. لو طريقة ما نزلتش حاجة جرّب اللي بعدها وبعدين من قائمة المتصفح (⋮) اختار تنزيل أو حفظ.</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(after)after()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)})}
 
 /* save as PDF through the browser's own print screen (works where downloads are blocked) */
@@ -519,6 +519,7 @@ async function printPages(pages,title){document.getElementById('printArea')?.rem
   const old=document.title;document.title=safeName(title||'ذكرني');
   const done=()=>{document.title=old;setTimeout(()=>{pa.remove();urls.forEach(u=>URL.revokeObjectURL(u))},1500);window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
   try{window.print()}catch(e){toast('المتصفح ده مش بيدعم الطباعة');done()}}
+const HUAWEI=/HuaweiBrowser|HuaweiBrowser|HMSCore|HuaweiBrowser/i.test(navigator.userAgent);
 function printBlock(opts){return opts&&opts.pages&&opts.pages.length?`<div class="section" style="margin:8px 0;border:2px solid var(--wa)"><p style="margin:0 0 8px"><b>الطريقة اللي بتشتغل على متصفح هواوي:</b></p><button class="btn wa" style="width:100%" data-print>📄 احفظه PDF على الموبايل</button>
   <ol class="note" style="margin:8px 0 0;padding-inline-start:20px"><li>هتفتح شاشة الطباعة. من فوق اختار <b>«حفظ كملف PDF»</b> (Save as PDF).</li><li>دوس زرار <b>PDF</b> الأصفر أو «حفظ»، واحفظه في <b>التنزيلات</b>.</li><li>افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف.</li></ol></div>`:''}
 
@@ -534,8 +535,8 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   sheet(`<h3>ابعته على واتساب</h3>
   <p class="note">المتصفح ده مش بيسمح يبعت الملف لواتساب مباشرة، فهنحفظه على الموبايل الأول وبعدين نبعته من واتساب.</p>
   ${printBlock(opts)}
-  <p class="note">${opts.pages?'طرق تانية للحفظ (بتشتغل على Chrome):':'<b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:'}</p>
-  ${dlButtons(ls)}
+  ${opts.pages&&HUAWEI?'':`<p class="note">${opts.pages?'طرق تانية للحفظ (بتشتغل على Chrome):':'<b>1)</b> دوس «طريقة 1» عشان الملف يتحفظ في التنزيلات (Download)، ولو ما نزلش جرّب اللي بعدها:'}</p>
+  ${dlButtons(ls)}`}
   <p class="note"><b>2)</b> افتح واتساب ← المحادثة ← 📎 ← <b>مستند</b> ← اختار الملف من التنزيلات.</p>
   <div class="acts"><a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-c>${opts.onSent?'بعتها خلاص ✓':'تمام'}</button></div>
   `,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()};const pb=s.querySelector('[data-print]');if(pb)pb.onclick=()=>printPages(opts.pages,opts.title)});
