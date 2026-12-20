@@ -17,9 +17,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f4f6f6,#0d1416);--card:light-dark(#ffffff,#16201f);--ink:light-dark(#14161a,#e8eeee);--mute:light-dark(#5b6669,#93a2a3);
---line:light-dark(#dfe5e5,#26302f);--pri:#0b5d63;--pri2:light-dark(#e3f0f0,#12393b);--acc:#d9822b;--red:light-dark(#b42318,#ff8a7a);--wa:#1f9d55}
+--bg:#f4f6f6;--card:#ffffff;--ink:#14161a;--mute:#5b6669;
+--line:#dfe5e5;--pri:#0b5d63;--pri2:#e3f0f0;--acc:#d9822b;--red:#b42318;--wa:#1f9d55}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1416;--card:#16201f;--ink:#e8eeee;--mute:#93a2a3;--line:#26302f;--pri2:#12393b;--red:#ff8a7a}}
+:root[data-theme=dark]{--bg:#0d1416;--card:#16201f;--ink:#e8eeee;--mute:#93a2a3;--line:#26302f;--pri2:#12393b;--red:#ff8a7a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;overflow-x:clip}
@@ -123,6 +125,91 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 .section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .section p{margin:6px 0 10px}
 .alert{background:#fde3e0;color:#7a160d;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:500}
+/* ===== v3 look ===== */
+:root{--sh:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.07)}
+main{animation:fd .22s}
+.top{--hc:#0b5d63;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(0,0,0,.28)),var(--hc);border-radius:0 0 26px 26px;padding-bottom:22px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.top .brand{display:flex;align-items:center;gap:12px}.top .brand img{width:48px;height:48px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.top .tp{display:flex;align-items:center;gap:6px}.top .tp svg{width:18px;height:18px}
+.search{box-shadow:0 4px 14px rgba(0,0,0,.12)}
+h2{font-size:17px;margin:22px 4px 10px;color:var(--ink);display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:18px;border-radius:4px;background:var(--acc)}
+.fc{border:0;box-shadow:var(--sh);border-inline-start:5px solid var(--c,var(--pri));border-radius:18px;padding:10px 12px;transition:transform .12s}
+.fc:active{transform:scale(.985)}
+.fc .fi{flex:1}.fc .chev{font-size:26px;color:var(--mute);opacity:.6}
+.th{width:60px;height:72px;border-radius:12px;background:var(--pri2)}
+.th .ti{width:100%;height:100%;display:grid;place-items:center;background:var(--c);color:#fff}.th .ti svg{width:30px;height:30px}
+.tt{display:inline-flex;align-items:center;gap:4px;color:var(--c)}.tt svg{width:15px;height:15px}
+.btn{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.btn.p{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(0,0,0,.12)),var(--pri)}
+.meta,.section,.rem,.pg{border-color:transparent;box-shadow:var(--sh)}
+.pg{border-radius:14px}
+.chips button{box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.fab{border-radius:20px;background:linear-gradient(135deg,#f0a04b,#d9822b);box-shadow:0 10px 24px rgba(217,130,43,.45)}
+nav.bn{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:0;box-shadow:0 -4px 20px rgba(0,0,0,.08);border-radius:20px 20px 0 0}
+@supports not (background:color-mix(in srgb,red 50%,blue)){nav.bn{background:var(--card)}}
+nav.bn a.on svg{background:var(--pri2);border-radius:99px;padding:2px 14px;width:52px;box-sizing:content-box;margin:0 -14px}
+.sheet{border-radius:24px 24px 0 0}
+.sheet::before{content:"";display:block;width:42px;height:5px;border-radius:9px;background:var(--line);margin:-6px auto 12px}
+.empty{border:0;box-shadow:var(--sh)}
+.sr{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.tgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;font-size:13px;font-weight:500;color:var(--ink)}
+.tgrid button svg{width:26px;height:26px;color:var(--c)}
+.tgrid button.on{border-color:var(--c);background:var(--c);color:#fff}.tgrid button.on svg{color:#fff}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:0;border-radius:18px;padding:12px 2px 10px;box-shadow:var(--sh);font-size:14px;font-weight:600;color:var(--ink)}
+.qa button:active{transform:scale(.96)}
+.qa .ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.15)}.qa svg{width:23px;height:23px}
+/* ===== document cards ===== */
+.docwrap{margin-top:16px}
+.doc{--cw:min(calc(100vw - 28px),560px);position:relative;width:var(--cw);max-width:100%;margin:0 auto 14px;border-radius:calc(var(--cw)*.045);overflow:hidden;color:#1b1f23;box-shadow:0 12px 30px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);font-size:calc(var(--cw)*.033);line-height:1.4;text-align:start}
+.doc .dt{color:var(--c);font-weight:700;font-size:1.15em;padding:.7em 1em 0}
+.dv{font-weight:600;cursor:pointer;border-radius:.3em;-webkit-user-select:text;user-select:text;padding:0 .15em;margin:0 -.15em;overflow-wrap:anywhere;transition:background .15s}
+.dv:hover{background:rgba(217,130,43,.12)}.dv:active{background:rgba(217,130,43,.3)}
+.dv.e{color:#9aa3ab;font-weight:400;font-style:italic}
+.dv.au{text-decoration:underline 2px #d9822b;text-underline-offset:.25em}
+.audot{display:inline-block;width:18px;height:3px;background:#d9822b;border-radius:2px;vertical-align:middle}
+.dv.big{font-size:1.25em;letter-spacing:.03em}.dv.hl{color:var(--c)}
+.dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6em 1em;padding:.9em 1.1em 2.3em}
+.df small{display:block;color:#6b7280;font-size:.78em;font-weight:400}.df.w{grid-column:1/-1}
+.wm{position:absolute;bottom:.7em;inset-inline-start:1.1em;font-style:normal;font-size:.62em;color:rgba(0,0,0,.42)}
+.idf{height:calc(var(--cw)/1.586);background:repeating-radial-gradient(circle at 62% 52%,rgba(205,165,50,.16) 0 2px,transparent 2px 9px),repeating-linear-gradient(115deg,rgba(60,140,110,.09) 0 1px,transparent 1px 7px),linear-gradient(160deg,#f7f1d6,#e7efe0 55%,#f4e6cb)}
+.idf>div{position:absolute}
+.idf .dt{top:4%;inset-inline-start:4%;padding:0}
+.idph{left:3%;top:9%;width:24%;height:52%;border-radius:.6em;overflow:hidden;background:#dfe6e1;color:#94a3a0;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.idph img{width:100%;height:100%;object-fit:cover}.idph svg{width:60%}
+.idnm{right:4%;left:33%;top:23%;font-size:1.5em;line-height:1.3}.idnm b{font-weight:700}
+.idad{right:4%;left:33%;top:50%;font-size:1.05em;color:#333}
+.idnid{right:4%;left:30%;top:72%;font-size:1.85em;letter-spacing:.06em}.idnid .dv{font-weight:700}
+.idser{left:3%;top:66%;width:26%;text-align:center;font-size:.9em;color:#444}
+.idf .wm{inset-inline-start:4%;bottom:4%}
+.idb{background:repeating-linear-gradient(65deg,rgba(60,140,110,.07) 0 1px,transparent 1px 8px),linear-gradient(160deg,#f4efd9,#e9f0e4);min-height:calc(var(--cw)/1.586)}
+.doc.card.lic,.doc.card.car,.doc.card.tax,.doc.card.pass{min-height:calc(var(--cw)/1.586);background:repeating-linear-gradient(135deg,rgba(0,0,0,.022) 0 2px,transparent 2px 10px),linear-gradient(180deg,#fff,#f3f5f8)}
+.doc.card.pass{background:repeating-radial-gradient(circle at 20% 80%,rgba(15,90,58,.07) 0 1px,transparent 1px 8px),linear-gradient(180deg,#f3f9f5,#e4f0e8)}
+.doc.card.lic{background:repeating-radial-gradient(circle at 80% 30%,rgba(180,64,90,.07) 0 1px,transparent 1px 8px),linear-gradient(180deg,#fff,#fbf1f3)}
+.dh{display:flex;align-items:center;gap:.7em;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.18)),var(--c);color:#fff;padding:.75em 1.1em}
+.dh svg{width:2.3em;height:2.3em;flex:none}.dh b{display:block;font-size:1.3em;line-height:1.2}.dh small{opacity:.85;font-size:.85em}
+.lb{display:flex;gap:.9em;padding:.9em 1.1em 0}.lb .dg{flex:1;padding:0 0 2.3em}
+.lph{width:22%;aspect-ratio:3/4;border-radius:.6em;background:#e5eaf0;color:#94a3b8;display:grid;place-items:center;flex:none;align-self:flex-start}.lph svg{width:60%}
+.plate{margin:.9em auto .1em;width:62%;border:.2em solid #1b1f23;border-radius:.55em;overflow:hidden;background:#fff;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.plate .pt{display:flex;justify-content:space-between;background:var(--c);color:#fff;font-size:.8em;padding:.1em .8em;font-weight:700}
+.plate .pn{display:block;font-size:1.8em;font-weight:700;letter-spacing:.14em;padding:.1em .2em;margin:0}
+.taxno{text-align:center;font-size:1.9em;font-weight:700;letter-spacing:.08em;padding:.5em 0 0;color:var(--c)}
+.cert{background:#fbf5e6;padding:.7em}
+.cert .ci{border:.28em double var(--c);border-radius:.45em;padding:1em .4em 0;position:relative;background:radial-gradient(ellipse at center,rgba(138,90,20,.07),transparent 70%)}
+.ct{text-align:center;color:var(--c)}.ct b{display:block;font-size:1.8em;line-height:1.2}.ct small{letter-spacing:.15em;font-size:.85em}.ct span{display:block;font-size:.9em;color:#555}
+.cn{text-align:center;font-size:1.35em;margin:.5em 1em .2em;border-bottom:1px dashed rgba(0,0,0,.25);padding-bottom:.4em}
+.mrz{font-family:ui-monospace,monospace;direction:ltr;font-size:.85em;color:#557;letter-spacing:.12em;background:rgba(0,0,0,.04);padding:.35em 1em 2em;white-space:nowrap;overflow:hidden}
+.doc.folder{background:transparent;box-shadow:none;overflow:visible;padding-top:.2em}
+.folder .tab{display:inline-flex;align-items:center;gap:.5em;background:#e2bd7c;color:#3d250b;padding:.5em 1.1em;border-radius:.7em .7em 0 0;font-weight:600}
+.folder .tab svg{width:1.5em;height:1.5em}.folder .tab .dv{color:#3d250b}
+.folder .fb{background:linear-gradient(180deg,#f0d7a3,#e8cb8f);border-radius:.7em 0 .7em .7em;box-shadow:0 12px 30px rgba(0,0,0,.18);position:relative}
+.doc.paper{background:repeating-linear-gradient(180deg,transparent 0 2em,rgba(0,0,0,.045) 2em calc(2em + 1px)),#fff;border-top:.45em solid var(--c)}
+.paper .ph2{padding:.9em 1.1em .1em;font-size:1.25em}.paper .ph2 b{color:var(--c)}
+.dnote{text-align:center;margin:0 0 8px}
+.dact{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea img{display:block;width:100%;height:auto;max-height:100vh;object-fit:contain;page-break-after:always;break-after:page}#printArea img:last-child{page-break-after:auto;break-after:auto}}
@@ -137,7 +224,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--pri)}
 <script>
 {
 /* ========== helpers ========== */
-const APP_VER='2.9';
+const APP_VER='3.0';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,7 +255,7 @@ pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
 cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
 doc:'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12M22 30h20M22 38h20M22 46h12"/></svg>'
 };
-const TYPES=['بطاقة شخصية','سجل تجاري','بطاقة ضريبية','قضية','رخصة','عقد','جواز سفر','أخرى'];
+const TYPES=['بطاقة شخصية','رخصة قيادة','رخصة سيارة','سجل تجاري','بطاقة ضريبية','جواز سفر','قضية','عقد','أخرى'];
 const REPEAT={none:'مرة واحدة',monthly:'كل شهر',yearly:'كل سنة'};
 const BEFORE={0:'في نفس اليوم',1:'قبلها بيوم',3:'قبلها ب 3 أيام',7:'قبلها بأسبوع',30:'قبلها بشهر'};
 
@@ -234,7 +321,7 @@ let scanCtx=null; /* {fileId, queue:[]} */
 let camOK=false;
 async function startScan(fileId,from,tpl){scanCtx={fileId,queue:[]};
   if(from==='cam'&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&localStorage.noCam!=='1'){const f=await get('files',fileId);
-    if(!tpl){const isCard=f&&['بطاقة شخصية','بطاقة ضريبية','رخصة'].includes(f.type);tpl=isCard?'card-f':'doc';if(f&&f.type==='بطاقة شخصية'&&(await pagesOf(fileId)).some(p=>p.tpl==='card-f'))tpl='card-b'}
+    if(!tpl){const isCard=f&&['بطاقة شخصية','بطاقة ضريبية','رخصة','رخصة قيادة','رخصة سيارة'].includes(f.type);tpl=isCard?'card-f':'doc';if(f&&f.type==='بطاقة شخصية'&&(await pagesOf(fileId)).some(p=>p.tpl==='card-f'))tpl='card-b'}
     if(await openCamera(fileId,tpl,f&&f.type))return}
   const inp=from==='gal'?$('#gal'):$('#cam');inp.value='';inp.click();if(from==='cam')setTimeout(()=>{if(document.hasFocus())toast('لو الكاميرا ما فتحتش دوس هنا','افتح الكاميرا',()=>{$('#cam').value='';$('#cam').click()},6000)},1200)}
 /* card zones, as parts of the card (x,y,w,h), Egyptian ID front */
@@ -548,14 +635,19 @@ async function shareFiles(files,text,waNum,opts){opts=opts||{};
   `,(s,c)=>{s.querySelector('[data-c]').onclick=()=>{c();if(opts.onSent)opts.onSent()};const pb=s.querySelector('[data-print]');if(pb){preparePages(opts.pages,opts.title);pb.onclick=()=>doPrint()}});
   return 'downloaded';
 }
-function shareMenu(file,pages){
-  if(!pages.length){toast('مفيش أوراق في الملف ده لسه');return}
-  const pdfP=makePdf(pages).catch(()=>null);
+function waText(text){const u=encodeURIComponent(text);sheet(`<h3>ابعت البيانات كرسالة</h3><pre style="white-space:pre-wrap;font:inherit;background:var(--bg);padding:12px;border-radius:12px;max-height:40vh;overflow:auto;margin:0 0 10px">${esc(text)}</pre><div class="acts"><a class="btn wa" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">${I.send} افتح واتساب</a><button class="btn" data-cp>⧉ نسخ</button></div><p class="note">لو واتساب ما فتحش، دوس «نسخ» وبعدين الصق الرسالة في المحادثة.</p>`,(s,c)=>{s.querySelector('[data-cp]').onclick=()=>copyText(text);s.querySelector('a').addEventListener('click',()=>setTimeout(c,400))})}
+function shareMenu(file,pages){migrate(file);const hasData=fieldsOf(file.type).some(x=>file.data[x.k]);
+  if(!pages.length&&!hasData){toast('مفيش أوراق ولا بيانات في الملف ده لسه');return}
+  const pdfP=pages.length?makePdf(pages).catch(()=>null):null;
   sheet(`<h3>إرسال «${esc(file.title)}»</h3>
-  <button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
-  <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>
-  <button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ PDF في التنزيلات من غير إرسال</small></span></button>
-  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})],'',null,{pages,title:file.title})}await sendPages(file,pages,k,pdfP)})});
+  ${pages.length?`<button class="opt" data-k="pdf">${I.pdf}<span><b>ملف PDF واحد</b><small>كل الأوراق الأصلية (${pages.length}) في ملف واحد، الأنسب للواتساب</small></span></button>
+  <button class="opt" data-k="img">${I.gal}<span><b>صور</b><small>كل ورقة صورة لوحدها</small></span></button>`:''}
+  ${hasData?`<button class="opt" data-k="card">${tico(file.type)}<span><b>كارت البيانات</b><small>صورة مرتبة فيها كل البيانات (PDF أو صورة)</small></span></button>
+  <button class="opt" data-k="txt">${I.send}<span><b>البيانات كرسالة</b><small>نص تقدر تنسخه أو تبعته على واتساب</small></span></button>`:''}
+  ${pages.length?`<button class="opt" data-k="dl">⬇<span><b>نزّل على الموبايل</b><small>يتحفظ PDF في التنزيلات من غير إرسال</small></span></button>`:''}
+  <p class="note">بعد ما تدوس هتظهر قائمة المشاركة، اختار منها واتساب.</p>`,(s,close)=>{s.onclick=safe(async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;close();
+    if(k==='txt')return waText(dataText(file));
+    if(k==='card'){const done=busy('بيجهز الكارت…');let cp;try{cp=await cardPage(file,pages)}finally{done()}return shareFiles([new File([cp.blob],safeName(file.title)+' - بيانات.jpg',{type:'image/jpeg'})],file.title,'',{pages:[cp],title:file.title+' - بيانات'})}if(k==='dl'){const done=busy('بيجهز الملف…');let b;try{b=(pdfP&&await pdfP)||await makePdf(pages)}finally{done()}return saveFiles([new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})],'',null,{pages,title:file.title})}await sendPages(file,pages,k,pdfP)})});
 }
 async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز الملف…');let files;try{if(kind==='pdf'){const b=(pdfP&&await pdfP)||await makePdf(pages);files=[new File([b],safeName(file.title)+'.pdf',{type:'application/pdf'})]}else{files=pages.map((p,i)=>new File([p.blob],safeName(file.title)+' - '+safeName(p.name||('ورقة '+(i+1)))+'.jpg',{type:'image/jpeg'}))}}finally{done()}await shareFiles(files,file.title,'',{pages,title:file.title})}
 
@@ -563,7 +655,7 @@ async function sendPages(file,pages,kind,pdfP){const done=busy('بيجهز ال�
 let filter='الكل';
 const nav=cur=>`<nav class="bn">${[['#','الأوراق',I.folder],['#search','بحث',I.search],['#rem','المواعيد',I.bell],['#set','الإعدادات',I.gear]].map(([h,t,ic])=>`<a href="${h}" class="${cur===h?'on':''}">${ic}<span>${t}</span>${h==='#rem'?'<i hidden></i>':''}</a>`).join('')}</nav>`;
 function expBadge(f){if(!f.expiry)return '';const n=dayDiff(f.expiry);if(n<0)return `<span class="badge bad">منتهية ${relDay(n)}</span>`;if(n<=60)return `<span class="badge warn">تنتهي ${relDay(n)}</span>`;return ''}
-async function fileCard(f){const ps=await pagesOf(f.id);const t=ps[0];return `<button class="fc" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:esc(f.type||'ملف')}</span><span><b>${esc(f.title)}</b><small>${esc(f.type||'')}${f.number?' · '+esc(f.number):''} · ${ps.length} ورقة</small>${expBadge(f)}</span></button>`}
+async function fileCard(f){const ps=await pagesOf(f.id);const t=ps[0];return `<button class="fc" style="--c:${tcol(f.type)}" data-f="${esc(f.id)}"><span class="th">${t?`<img src="${url(t.id+'t',t.thumb)}" alt="">`:`<span class="ti">${tico(f.type)}</span>`}</span><span class="fi"><b>${esc(f.title)}</b><small><span class="tt">${tico(f.type)}${esc(f.type||'')}</span>${f.number?' · <span dir="auto">'+esc(f.number)+'</span>':''} · ${ps.length} ورقة</small>${expBadge(f)}</span><span class="chev" aria-hidden="true">‹</span></button>`}
 function remRow(r,files){const f=files&&files.find(x=>x.id===r.fileId);const n=dayDiff(r.date);return `<div class="rem ${remState(r)}"><div class="t"><b>${esc(r.title)}</b><small>${relDay(n)} · ${esc(fmtDate(r.date))}${r.time?' · '+esc(fmtTime(r.time)):''}${r.repeat&&r.repeat!=='none'?' · '+REPEAT[r.repeat]:''}${f?' · '+esc(f.title):''}</small></div><div class="acts"><button class="btn s" data-done="${esc(r.id)}">تم</button><button class="btn s" data-er="${esc(r.id)}">تعديل</button></div></div>`}
 
 async function vHome(my){
@@ -573,14 +665,15 @@ async function vHome(my){
   const shown=filter==='الكل'?files:files.filter(f=>f.type===filter);
   const cards=(await Promise.all(shown.map(fileCard))).join('');
   if(my!==undefined&&my!==rendering)return;
-  app.innerHTML=`<header class="top"><h1>ذكّرني</h1><p>أوراقك الرسمية ومواعيدها في مكان واحد</p><button class="search" onclick="location.hash='#search'">${I.search.replace('<svg','<svg width="22" height="22"')}<span>ابحث في الأوراق…</span></button></header>
+  app.innerHTML=`<header class="top"><div class="brand"><img src="icon-192.png" alt=""><div><h1>ذكّرني</h1><p>${files.length?`${files.length} ملف${rems.length?' · '+rems.length+' ميعاد قريب':''}`:'أوراقك الرسمية ومواعيدها في مكان واحد'}</p></div></div><button class="search" onclick="location.hash='#search'">${I.search.replace('<svg','<svg width="22" height="22"')}<span>ابحث في الأوراق…</span></button></header>
   <main>${files.length&&backupDue()?`<div class="section" style="border-color:var(--wa)"><b>النسخة الاحتياطية جاهزة</b><p class="note">${BK.last()?'آخر نسخة '+relDay(dayDiff(isoLocal(new Date(BK.last())))):'لسه معملتش أي نسخة'}. ابعتها على واتساب عشان أوراقك متضيعش لو حصل حاجة للموبايل.</p><button class="btn wa" data-bk>${I.send} ابعت النسخة${BK.num()?' لـ '+esc(BK.num()):''}</button></div>`:''}${rems.length?`<h2>مواعيد قريبة</h2><div class="list">${rems.map(r=>remRow(r,files)).join('')}</div>`:''}
   <h2>الملفات</h2>${files.length?`<div class="chips">${['الكل',...TYPES.filter(t=>counts[t])].map(t=>`<button class="${t===filter?'on':''}" data-t="${esc(t)}">${esc(t)}${t==='الكل'?'':' ('+counts[t]+')'}</button>`).join('')}</div><div class="list">${cards||'<div class="empty">مفيش ملفات من النوع ده</div>'}</div>`
-  :`<div class="empty">${I.doc}<p><b>ابدأ بأول ملف</b><br>مثلاً «بطاقة ضريبية» أو «قضية رقم ١٢٣»، وبعدها صوّر أوراقه.</p><button class="btn p" data-new>${I.plus} ملف جديد</button></div>`}</main>
+  :`<div class="empty"><p><b>ابدأ بأول ملف</b><br>اختار نوع الورقة، وبعدها صوّرها والتطبيق هيقرا بياناتها.</p><div class="tgrid">${TYPES.map(t=>`<button type="button" data-newt="${esc(t)}" style="--c:${tcol(t)}">${tico(t)}<span>${esc(t)}</span></button>`).join('')}</div><button class="btn p" data-new style="margin-top:12px">${I.plus} ملف جديد</button></div>`}</main>
   <button class="fab" data-new>${I.plus} ملف جديد</button>${nav('#')}`;
   app.onclick=safe(async e=>{const t=e.target;
     const fb=t.closest('[data-f]');if(fb)return go('#f-'+fb.dataset.f);
     const ch=t.closest('[data-t]');if(ch){filter=ch.dataset.t;return vHome()}
+    const nt=t.closest('[data-newt]');if(nt)return editFile(null,nt.dataset.newt);
     if(t.closest('[data-new]'))return editFile();
     if(t.closest('[data-bk]'))return backupFlow();
     remClicks(t);
@@ -594,13 +687,13 @@ async function vFile(id,my){
   const ps=await pagesOf(id);
   const rems=(await activeRems()).filter(r=>r.fileId===id);
   if(my!==undefined&&my!==rendering)return;
-  app.innerHTML=`<header class="top"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p>${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
+  const dc=await docCard(f,ps);if(my!==undefined&&my!==rendering)return;
+  app.innerHTML=`<header class="top" style="--hc:${tcol(f.type)}"><div class="row"><button class="back" aria-label="رجوع" data-back>→</button><div style="flex:1"><h1 style="font-size:24px">${esc(f.title)}</h1><p class="tp">${tico(f.type)}${esc(f.type||'')} · ${ps.length} ورقة</p></div></div></header>
   <main>
-  <div class="grid2"><button class="btn p" data-scan="cam">${I.scan} صوّر ورقة</button><button class="btn" data-scan="gal">${I.gal} من الصور</button></div>
-  <div class="grid2" style="margin-top:10px"><button class="btn wa" style="min-height:52px;font-size:17px" data-share>${I.send} إرسال على واتساب</button><button class="btn" style="min-height:52px;font-size:17px" data-dlf>⬇ تنزيل على الموبايل</button></div>
-  ${expBadge(f)?`<div style="margin-top:10px">${expBadge(f)}</div>`:''}
-  ${dataCard(f)}
-  <h2>الأوراق</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
+  <div class="qa"><button data-scan="cam"><span class="ic" style="background:var(--pri)">${I.scan}</span>صوّر ورقة</button><button data-scan="gal"><span class="ic" style="background:#6b5bd2">${I.gal}</span>من الصور</button><button data-share><span class="ic" style="background:var(--wa)">${I.send}</span>واتساب</button><button data-dlf><span class="ic" style="background:#d14b3c">${I.pdf}</span>PDF</button></div>
+  ${expBadge(f)?`<div style="margin-top:12px">${expBadge(f)}</div>`:''}
+  ${dc}
+  <h2>الأوراق الأصلية</h2>${ps.length?`<div class="pages">${ps.map(p=>`<button class="pg" data-p="${esc(p.id)}"><img src="${url(p.id+'t',p.thumb)}" alt="" loading="lazy"><span>${esc(p.name)}${p.ocr==='pending'||(p.ocr==='done'&&p.ocrv!==OCRV)?' <small class="note">· بيقرا…</small>':''}</span></button>`).join('')}</div>`:`<div class="empty">${I.scan.replace('<svg','<svg style="width:48px;height:48px"')}<p>لسه مفيش أوراق. دوس «صوّر ورقة» وحط الورقة على سطح غامق عشان تطلع واضحة.</p></div>`}
   <h2>المواعيد</h2>${rems.length?`<div class="list">${rems.map(r=>remRow(r)).join('')}</div>`:''}<button class="btn" style="margin-top:8px" data-addrem>${I.bell} إضافة ميعاد للملف ده</button>
   ${sumCard(f,ps)}
   <div style="margin-top:18px"><button class="btn d" data-delf>حذف الملف</button></div>
@@ -613,7 +706,9 @@ async function vFile(id,my){
     const p=t.closest('[data-p]');if(p)return viewer(f,ps,p.dataset.p);
     if(t.closest('[data-addrem]'))return editRem({fileId:id,title:''});
     if(t.closest('[data-edit]'))return editFile(f);
-    const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('اتنسخ ✓')}catch(_){toast(cp.dataset.copy)}return}
+    const cp=t.closest('[data-copy]');if(cp){const sel=String(getSelection&&getSelection()||'');if(sel.trim()&&cp.contains(getSelection().anchorNode))return;copyText(cp.dataset.copy);return}
+    if(t.closest('[data-copyall]'))return copyText(dataText(f));
+    if(t.closest('[data-watxt]'))return waText(dataText(f));
     const se=t.closest('[data-setexp]');if(se)return confirmExp(f.id,se.dataset.setexp);
     if(t.closest('[data-setnum]'))return editFile(f);
     if(t.closest('[data-reocr]')){for(const x of ps){x.ocr='pending';x.ocrErr='';await put('pages',x,true)}runOcrQueue();toast('بيقرا الأوراق تاني…');return render()}
@@ -662,12 +757,107 @@ const FIELDS={
  'بطاقة شخصية':[{k:'name',l:'الاسم'},{k:'nid',l:'الرقم القومي',t:'num',p:1},{k:'address',l:'العنوان'},{k:'serial',l:'رقم البطاقة (اللي جنب الصورة)'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'سارية حتى',t:'date',x:1}],
  'سجل تجاري':[{k:'company',l:'اسم المنشأة'},{k:'crNo',l:'رقم السجل',t:'num',p:1},{k:'office',l:'مكتب السجل'},{k:'activity',l:'النشاط'},{k:'capital',l:'رأس المال',t:'num'},{k:'issue',l:'تاريخ القيد',t:'date'},{k:'expiry',l:'تاريخ التجديد',t:'date',x:1}],
  'بطاقة ضريبية':[{k:'company',l:'اسم الممول'},{k:'taxNo',l:'رقم التسجيل الضريبي',t:'num',p:1},{k:'office',l:'المأمورية'},{k:'fileNo',l:'رقم الملف'},{k:'activity',l:'النشاط'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
- 'قضية':[{k:'caseNo',l:'رقم القضية',t:'num',p:1},{k:'year',l:'لسنة',t:'num'},{k:'court',l:'المحكمة'},{k:'circuit',l:'الدائرة'},{k:'parties',l:'الخصوم'},{k:'lawyer',l:'المحامي'},{k:'session',l:'الجلسة الجاية',t:'date',s:1}],
+ 'قضية':[{k:'caseNo',l:'رقم القضية',t:'num',p:1},{k:'year',l:'لسنة',t:'num'},{k:'court',l:'المحكمة'},{k:'circuit',l:'الدائرة'},{k:'parties',l:'الخصوم'},{k:'kind',l:'نوع القضية'},{k:'lawyer',l:'المحامي'},{k:'last',l:'آخر قرار'},{k:'session',l:'الجلسة الجاية',t:'date',s:1}],
+ 'رخصة قيادة':[{k:'name',l:'الاسم'},{k:'licNo',l:'رقم الرخصة',t:'num',p:1},{k:'kind',l:'درجة الرخصة (خاصة، مهنية…)'},{k:'nid',l:'الرقم القومي',t:'num'},{k:'unit',l:'وحدة المرور'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'نهاية الترخيص',t:'date',x:1}],
+ 'رخصة سيارة':[{k:'plate',l:'رقم اللوحة',p:1},{k:'owner',l:'اسم المالك'},{k:'licNo',l:'رقم الرخصة',t:'num'},{k:'unit',l:'وحدة المرور'},{k:'make',l:'الماركة'},{k:'model',l:'الطراز'},{k:'year',l:'سنة الصنع',t:'num'},{k:'color',l:'اللون'},{k:'chassis',l:'رقم الشاسيه'},{k:'engine',l:'رقم الموتور'},{k:'cc',l:'السلندر / CC',t:'num'},{k:'fuel',l:'الوقود'},{k:'inspect',l:'ميعاد الفحص',t:'date'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'نهاية الترخيص',t:'date',x:1}],
  'رخصة':[{k:'kind',l:'نوع الرخصة'},{k:'number',l:'رقم الرخصة',t:'num',p:1},{k:'holder',l:'باسم'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
  'عقد':[{k:'parties',l:'الأطراف'},{k:'subject',l:'موضوع العقد'},{k:'number',l:'رقم العقد',p:1},{k:'value',l:'القيمة',t:'num'},{k:'start',l:'بداية العقد',t:'date'},{k:'expiry',l:'نهاية العقد',t:'date',x:1}],
- 'جواز سفر':[{k:'name',l:'الاسم'},{k:'passNo',l:'رقم الجواز',p:1},{k:'nid',l:'الرقم القومي',t:'num'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
+ 'جواز سفر':[{k:'name',l:'الاسم'},{k:'passNo',l:'رقم الجواز',p:1},{k:'nid',l:'الرقم القومي',t:'num'},{k:'job',l:'المهنة'},{k:'place',l:'جهة الإصدار'},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}],
  'أخرى':[{k:'number',l:'الرقم',p:1},{k:'issue',l:'تاريخ الإصدار',t:'date'},{k:'expiry',l:'تاريخ الانتهاء',t:'date',x:1}]};
 const fieldsOf=t=>FIELDS[t]||FIELDS['أخرى'];
+async function splitLicences(){for(const f of await all('files')){if(f.type!=='رخصة')continue;const d=f.data=f.data||{};const car=/عرب|سيار|ملاكي|نقل|مركب|تسيير|ملاكى/.test((d.kind||'')+' '+f.title);
+  if(car){f.type='رخصة سيارة';if(d.number&&!d.licNo)d.licNo=d.number;if(d.holder&&!d.owner)d.owner=d.holder;if(/^(رخصة )?(عربي[ةه]|سيار[ةه])/.test(d.kind||''))delete d.kind}else{f.type='رخصة قيادة';if(d.number&&!d.licNo)d.licNo=d.number;if(d.holder&&!d.name)d.name=d.holder}
+  delete d.number;delete d.holder;if(f.type==='رخصة سيارة'){delete d.kind;f.number=d.plate||d.licNo||''}else f.number=d.licNo||'';if(f.auto){for(const k of['number','holder'])delete f.auto[k]}await put('files',f,true)}}
+/* ========== document-style data cards ========== */
+const TCOL={'بطاقة شخصية':'#2f7d5b','رخصة قيادة':'#b4405a','رخصة سيارة':'#1f5fa8','سجل تجاري':'#8a5a14','بطاقة ضريبية':'#3d4f9e','جواز سفر':'#0f5a3a','قضية':'#7a4a1f','عقد':'#475569','رخصة':'#b4405a','أخرى':'#0b5d63'};
+const tcol=t=>TCOL[t]||TCOL['أخرى'];
+const arD=s=>String(s||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const isoToDmy=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v.split('-').reverse().join('/'):v;
+function nidParts(v){const d=toLatin(v).replace(/\D/g,'');if(d.length!==14||!nidInfo(d)?.ok)return null;const c=d[0]==='2'?1900:2000;const y=c+ +d.slice(1,3),m=d.slice(3,5),dd=d.slice(5,7);return{birth:`${y}-${m}-${dd}`,gov:GOV[d.slice(7,9)]||'',sex:(+d[12])%2?'ذكر':'أنثى'}}
+function copyText(t){const ok=()=>toast('اتنسخ ✓ «'+(t.length>40?t.slice(0,40)+'…':t)+'»');
+  const fb=()=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(a);a.select();a.setSelectionRange(0,t.length);let r=false;try{r=document.execCommand('copy')}catch(_){}a.remove();if(r)ok();else sheet(`<h3>انسخ من هنا</h3><textarea readonly style="width:100%;height:120px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${esc(t)}</textarea><p class="note">دوس دوسة طويلة على الكلام واختار «نسخ».</p><div class="acts"><button class="btn" data-c>تمام</button></div>`,(s,c)=>{s.querySelector('[data-c]').onclick=c;const x=s.querySelector('textarea');x.focus();x.select()})};
+  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,fb);else fb()}catch(_){fb()}}
+/* one value on the card: tap = copy (numbers copied in English digits), long-press = select */
+function dv(f,k,o={}){const v=String((f.data||{})[k]||'').trim();
+  if(!v)return `<span class="dv e" data-edit>${o.ph||'اضغط واكتب'}</span>`;
+  const auto=(f.auto||{})[k]===v;let show=v,cp=v;
+  if(o.date){show=fmtDate(v)||v;cp=isoToDmy(v)}else if(o.num){cp=toLatin(v).replace(/\s+/g,'');show=o.ar?arD(cp):cp}
+  return `<span class="dv${o.cls?' '+o.cls:''}${auto?' au':''}" role="button" tabindex="0" data-copy="${esc(cp)}"${o.ltr?' dir="ltr"':''}${auto?' title="اتقرا تلقائي، راجعه"':''}>${esc(show)}</span>`}
+let dfAll=false;
+const df=(f,k,l,o={})=>!dfAll&&!String((f.data||{})[k]||'').trim()?'':`<div class="df${o.wide?' w':''}"><small>${esc(l)}</small>${dv(f,k,o)}</div>`;
+const photoCache=new Map();
+async function idPhoto(ps){const p=ps.find(x=>x.tpl==='card-f')||ps.find(x=>x.w&&x.h&&x.w/x.h>1.4&&x.w/x.h<1.8);if(!p)return '';
+  const key=p.id+':'+p.w+'x'+p.h;if(photoCache.has(key))return photoCache.get(key);
+  let out='';try{const bm=await createImageBitmap(p.blob);const z=IDZ.photo;const sx=bm.width*z[0],sy=bm.height*z[1],sw=bm.width*z[2],sh=bm.height*z[3];const k=Math.min(1,420/sw);const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,c.width,c.height);bm.close&&bm.close();out=URL.createObjectURL(await toBlob(c,.85))}catch(e){console.warn('photo',e)}
+  photoCache.set(key,out);return out}
+const ICO={user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+ wheel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M9.6 11.2 3.3 9.6M14.4 11.2l6.3-1.6"/></svg>',
+ car:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 16v-4l2-5h14l2 5v4z"/><path d="M3 12h18"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>',
+ shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 9 5 4h14l2 5M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7M10 20v-4h4v4"/></svg>',
+ tax:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/></svg>',
+ globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+ law:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 18l2-.5 5-5-1.5-1.5-5 5z"/></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'};
+const TICO={'بطاقة شخصية':'user','رخصة قيادة':'wheel','رخصة سيارة':'car','سجل تجاري':'shop','بطاقة ضريبية':'tax','جواز سفر':'globe','قضية':'law','عقد':'pen','رخصة':'wheel','أخرى':'doc'};
+const tico=t=>ICO[TICO[t]||'doc'];
+const WM='<i class="wm">كارت بيانات · ذكّرني · مش مستند رسمي</i>';
+function docHTML(f,photo){const t=f.type,d=f.data||{};const c=tcol(t);dfAll=!fieldsOf(t).some(x=>String(d[x.k]||'').trim());
+  if(t==='بطاقة شخصية'){const nm=String(d.name||'').trim().split(/\s+/);const np=nidParts(d.nid);
+    const name=d.name?`<span class="dv${(f.auto||{}).name===d.name?' au':''}" role="button" tabindex="0" data-copy="${esc(d.name)}"><b>${esc(nm[0])}</b><br>${esc(nm.slice(1).join(' '))}</span>`:dv(f,'name',{ph:'الاسم'});
+    return `<div class="doc card idf" style="--c:${c}"><div class="dt">بطاقة تحقيق الشخصية</div>
+      <div class="idph">${photo?`<img src="${photo}" alt="صورة البطاقة">`:ICO.user}</div>
+      <div class="idnm">${name}</div><div class="idad">${dv(f,'address',{ph:'العنوان'})}</div>
+      <div class="idnid">${dv(f,'nid',{num:1,ar:1,ph:'الرقم القومي'})}</div><div class="idser">${dv(f,'serial',{ltr:1,ph:'—'})}</div>${WM}</div>
+    <div class="doc card idb" style="--c:${c}"><div class="dt">ضهر البطاقة</div><div class="dg">
+      ${np?`<div class="df"><small>تاريخ الميلاد</small><span class="dv" role="button" tabindex="0" data-copy="${esc(isoToDmy(np.birth))}">${esc(fmtDate(np.birth))}</span></div><div class="df"><small>محل الميلاد</small><span class="dv" role="button" tabindex="0" data-copy="${esc(np.gov)}">${esc(np.gov||'—')}</span></div><div class="df"><small>النوع</small><span class="dv" role="button" tabindex="0" data-copy="${np.sex}">${np.sex}</span></div>`:''}
+      ${df(f,'issue','تاريخ الإصدار',{date:1})}${df(f,'expiry','البطاقة سارية حتى',{date:1})}${df(f,'nid','الرقم القومي',{num:1,ltr:1})}</div>${WM}</div>`}
+  if(t==='رخصة قيادة'||t==='رخصة')return `<div class="doc card lic" style="--c:${c}"><div class="dh">${ICO.wheel}<span><b>رخصة قيادة</b><small>${esc(d.kind||'')}</small></span></div>
+      <div class="lb"><div class="lph">${ICO.user}</div><div class="dg">${df(f,t==='رخصة'?'holder':'name','الاسم',{wide:1})}${df(f,t==='رخصة'?'number':'licNo','رقم الرخصة',{num:1,ltr:1,cls:'big'})}${t==='رخصة'?df(f,'kind','نوع الرخصة'):df(f,'kind','درجة الرخصة')+df(f,'nid','الرقم القومي',{num:1,ltr:1})+df(f,'unit','وحدة المرور')}${df(f,'issue','تاريخ الإصدار',{date:1})}${df(f,'expiry','نهاية الترخيص',{date:1,cls:'hl'})}</div></div>${WM}</div>`;
+  if(t==='رخصة سيارة')return `<div class="doc card car" style="--c:${c}"><div class="dh">${ICO.car}<span><b>رخصة تسيير مركبة</b><small>${esc([d.make,d.model,d.year].filter(Boolean).join(' · '))}</small></span></div>
+      <div class="plate"><div class="pt"><span>مصر</span><span>EGYPT</span></div>${dv(f,'plate',{ph:'رقم اللوحة',cls:'pn'})}</div>
+      <div class="dg">${df(f,'owner','اسم المالك',{wide:1})}${df(f,'licNo','رقم الرخصة',{num:1,ltr:1})}${df(f,'unit','وحدة المرور')}${df(f,'make','الماركة')}${df(f,'model','الطراز')}${df(f,'year','سنة الصنع',{num:1})}${df(f,'color','اللون')}${df(f,'chassis','رقم الشاسيه',{ltr:1})}${df(f,'engine','رقم الموتور',{ltr:1})}${df(f,'cc','السلندر / CC',{num:1})}${df(f,'fuel','الوقود')}${df(f,'inspect','ميعاد الفحص',{date:1})}${df(f,'expiry','نهاية الترخيص',{date:1,cls:'hl'})}</div>${WM}</div>`;
+  if(t==='بطاقة ضريبية'){const tn=toLatin(d.taxNo||'').replace(/\D/g,'');
+    return `<div class="doc card tax" style="--c:${c}"><div class="dh">${ICO.tax}<span><b>بطاقة ضريبية</b><small>رقم التسجيل الضريبي</small></span></div>
+      <div class="taxno">${d.taxNo?`<span class="dv${(f.auto||{}).taxNo===d.taxNo?' au':''}" role="button" tabindex="0" data-copy="${esc(tn||d.taxNo)}" dir="ltr">${esc(tn.length===9?tn.replace(/(\d{3})(\d{3})(\d{3})/,'$1-$2-$3'):d.taxNo)}</span>`:dv(f,'taxNo',{ph:'الرقم الضريبي'})}</div>
+      <div class="dg">${df(f,'company','اسم الممول',{wide:1})}${df(f,'activity','النشاط',{wide:1})}${df(f,'office','المأمورية')}${df(f,'fileNo','رقم الملف',{num:1,ltr:1})}${df(f,'issue','تاريخ الإصدار',{date:1})}${df(f,'expiry','تاريخ الانتهاء',{date:1,cls:'hl'})}</div>${WM}</div>`}
+  if(t==='سجل تجاري')return `<div class="doc cert" style="--c:${c}"><div class="ci"><div class="ct"><small>مستخرج بيانات</small><b>سجل تجاري</b><span>${dv(f,'office',{ph:'مكتب السجل'})}</span></div>
+      <div class="cn">${dv(f,'company',{ph:'اسم المنشأة'})}</div>
+      <div class="dg">${df(f,'crNo','رقم القيد',{num:1,ltr:1,cls:'big'})}${df(f,'capital','رأس المال',{num:1})}${df(f,'activity','النشاط',{wide:1})}${df(f,'issue','تاريخ القيد',{date:1})}${df(f,'expiry','تاريخ التجديد',{date:1,cls:'hl'})}</div>${WM}</div></div>`;
+  if(t==='جواز سفر'){const np=nidParts(d.nid);return `<div class="doc card pass" style="--c:${c}"><div class="dh">${ICO.globe}<span><b>جواز سفر</b><small>PASSPORT</small></span></div>
+      <div class="lb"><div class="lph">${ICO.user}</div><div class="dg">${df(f,'name','الاسم',{wide:1})}${df(f,'passNo','رقم الجواز',{ltr:1,cls:'big'})}${df(f,'nid','الرقم القومي',{num:1,ltr:1})}${np?`<div class="df"><small>تاريخ الميلاد</small><span class="dv" role="button" tabindex="0" data-copy="${esc(isoToDmy(np.birth))}">${esc(fmtDate(np.birth))}</span></div>`:''}${df(f,'job','المهنة')}${df(f,'place','جهة الإصدار')}${df(f,'issue','تاريخ الإصدار',{date:1})}${df(f,'expiry','تاريخ الانتهاء',{date:1,cls:'hl'})}</div></div>
+      <div class="mrz" aria-hidden="true">P&lt;EGY&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>${WM}</div>`}
+  if(t==='قضية')return `<div class="doc folder" style="--c:${c}"><div class="tab">${ICO.law}<span>قضية رقم ${dv(f,'caseNo',{num:1,ph:'—'})} لسنة ${dv(f,'year',{num:1,ph:'—'})}</span></div>
+      <div class="fb"><div class="dg">${df(f,'court','المحكمة',{wide:1})}${df(f,'circuit','الدائرة')}${df(f,'kind','نوع القضية')}${df(f,'parties','الخصوم',{wide:1})}${df(f,'lawyer','المحامي')}${df(f,'last','آخر قرار',{wide:1})}${df(f,'session','الجلسة الجاية',{date:1,cls:'hl'})}</div>${WM}</div></div>`;
+  if(t==='عقد')return `<div class="doc paper" style="--c:${c}"><div class="ph2"><b>عقد</b> ${dv(f,'subject',{ph:'موضوع العقد'})}</div><div class="dg">${df(f,'parties','الأطراف',{wide:1})}${df(f,'number','رقم العقد',{ltr:1})}${df(f,'value','القيمة',{num:1})}${df(f,'start','من',{date:1})}${df(f,'expiry','إلى',{date:1,cls:'hl'})}</div>${WM}</div>`;
+  const fs=fieldsOf(t);return `<div class="doc paper" style="--c:${c}"><div class="ph2"><b>${esc(f.title)}</b></div><div class="dg">${fs.map(x=>df(f,x.k,x.l,{date:x.t==='date',num:x.t==='num',ltr:x.t==='num',cls:x.x?'hl':''})).join('')}</div>${WM}</div>`}
+async function docCard(f,ps){migrate(f);const photo=f.type==='بطاقة شخصية'?await idPhoto(ps):'';const d=f.data;const fs=fieldsOf(f.type);const filled=fs.filter(x=>d[x.k]).length;const ni=d.nid?nidInfo(d.nid):null;const hasAuto=Object.keys(f.auto||{}).some(k=>f.auto[k]&&f.auto[k]===d[k]);
+  return `<section class="docwrap">${docHTML(f,photo)}
+  ${ni&&!ni.ok?`<div class="alert" style="margin-top:8px">${esc(ni.msg)}</div>`:''}
+  <p class="note dnote">${filled?'دوس على أي معلومة تتنسخ، أو دوسة طويلة عشان تختار جزء منها.':'لسه البيانات فاضية. صوّر الورقة والتطبيق هيحاول يملاها، أو دوس «تعديل البيانات».'}${hasAuto?'<br>اللي تحته خط برتقالي <span class="audot"></span> اتقرا تلقائي، راجعه على الورقة.':''}${filled&&filled<fs.length?'<br>الخانات الفاضية مش ظاهرة، تقدر تملاها من «تعديل البيانات».':''}</p>
+  <div class="dact"><button class="btn s" data-edit>✎ تعديل البيانات</button>${filled?`<button class="btn s" data-copyall>⧉ نسخ الكل</button><button class="btn s wa" data-watxt>${I.send} ابعت البيانات</button>`:''}</div>
+  ${f.notes?`<div class="section" style="margin-top:10px"><small class="note">ملاحظات</small><p style="margin:2px 0;white-space:pre-wrap">${esc(f.notes)}</p></div>`:''}</section>`}
+function dataText(f){const d=f.data||{};const L=[f.title+(f.type&&f.type!==f.title?' ('+f.type+')':'')];
+  for(const x of fieldsOf(f.type)){const v=d[x.k];if(!v)continue;L.push(x.l+': '+(x.t==='date'?isoToDmy(v):x.t==='num'?toLatin(v):v))}
+  if(f.type==='بطاقة شخصية'){const np=nidParts(d.nid);if(np)L.push('تاريخ الميلاد: '+isoToDmy(np.birth),'محل الميلاد: '+np.gov,'النوع: '+np.sex)}
+  return L.join('\n')}
+/* the same card drawn on a canvas, so it can be sent as a picture / PDF page */
+async function cardPage(f,ps){migrate(f);const d=f.data;const c=tcol(f.type);const W=1400;const font='"IBM Plex Sans Arabic",Tahoma,sans-serif';
+  const rows=[];for(const x of fieldsOf(f.type)){const v=d[x.k];if(v)rows.push([x.l,x.t==='date'?fmtDate(v):x.t==='num'?toLatin(v):v])}
+  if(f.type==='بطاقة شخصية'){const np=nidParts(d.nid);if(np)rows.push(['تاريخ الميلاد',fmtDate(np.birth)],['محل الميلاد',np.gov],['النوع',np.sex])}
+  if(!rows.length)throw new Error('املا بيانات الملف الأول');
+  let ph=null;if(f.type==='بطاقة شخصية'){const u=await idPhoto(ps);if(u)ph=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u})}
+  const m=document.createElement('canvas').getContext('2d');const lines=[];const vw=ph?W-380-120:W-120;
+  for(const[l,v]of rows){m.font=`500 44px ${font}`;const words=String(v).split(/\s+/);const out=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(m.measureText(t).width>vw-300&&cur){out.push(cur);cur=w}else cur=t}out.push(cur);lines.push([l,out])}
+  const H=Math.max(ph?620:0,230+lines.reduce((s,[,o])=>s+o.length*58+34,0))+90;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle=c;x.fillRect(0,0,W,150);x.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<W;i+=40){x.beginPath();x.arc(i,150,60,Math.PI,0);x.fill()}
+  x.direction='rtl';x.textAlign='right';x.fillStyle='#fff';x.font=`700 60px ${font}`;x.fillText(f.type||'ملف',W-60,92);x.font=`400 34px ${font}`;x.globalAlpha=.85;x.fillText(f.title,W-60,134);x.globalAlpha=1;
+  if(ph){const pw=320,phh=Math.round(pw*ph.height/ph.width);x.save();x.beginPath();x.roundRect?x.roundRect(60,190,pw,phh,18):x.rect(60,190,pw,phh);x.clip();x.drawImage(ph,60,190,pw,phh);x.restore()}
+  let y=230;for(const[l,o]of lines){x.fillStyle='#6b7280';x.font=`400 34px ${font}`;x.fillText(l,W-60,y);x.fillStyle='#111827';x.font=`500 44px ${font}`;for(const s of o){x.fillText(s,W-340,y);y+=58}y+=34;x.strokeStyle='#e5e7eb';x.lineWidth=2;x.beginPath();x.moveTo(ph?440:60,y-62);x.lineTo(W-60,y-62);x.stroke()}
+  x.fillStyle='#9ca3af';x.font=`400 28px ${font}`;x.textAlign='center';x.fillText('كارت بيانات من تطبيق ذكّرني – مش مستند رسمي، الأصل هو صورة الورقة',W/2,H-36);
+  const blob=await toBlob(cv,.92);return{id:'card-'+f.id,blob,w:W,h:H,name:'كارت البيانات'}}
+
 const GOV={'01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية','13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة','19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط','26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد','33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء','88':'خارج الجمهورية'};
 function nidInfo(v){const d=toLatin(v).replace(/\D/g,'');if(d.length!==14)return d?{ok:false,msg:`الرقم القومي لازم يبقى 14 رقم (ده ${d.length})`}:null;const c=d[0]==='2'?1900:d[0]==='3'?2000:0;const y=c+ +d.slice(1,3),m=+d.slice(3,5),dd=+d.slice(5,7);const g=GOV[d.slice(7,9)];const dt=new Date(y,m-1,dd);if(!c||m<1||m>12||dt.getDate()!==dd||dt>new Date())return{ok:false,msg:'الرقم ده مش مطابق لشكل الرقم القومي، راجعه'};return{ok:true,msg:`مواليد ${dt.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}${g?' · '+g:''} · ${(+d[12])%2?'ذكر':'أنثى'}`}}
 function migrate(f){f.data=f.data||{};const fs=fieldsOf(f.type);const pk=fs.find(x=>x.p),xk=fs.find(x=>x.x);if(pk&&f.number&&!f.data[pk.k])f.data[pk.k]=f.number;if(xk&&f.expiry&&!f.data[xk.k])f.data[xk.k]=f.expiry;return f}
@@ -681,12 +871,13 @@ async function syncFile(f,prev){/* keep number/expiry in step with the form; tou
 function fieldInputs(type,data,sugg){return fieldsOf(type).map(x=>{const v=data[x.k]||'';const sg=(sugg||[]).filter(s=>s.k?s.k===x.k:x.t==='date'?!!s.date:(x.t==='num'||x.p)?!!s.value:false).slice(0,4);
   const chips=v?'':sg.map(s=>`<button type="button" class="btn s" data-fill="${esc(x.k)}" data-v="${esc(s.date||s.value)}" style="margin:4px 0 0 6px">${esc(s.date?fmtDate(s.date):s.value)}</button>`).join('');
   return `<label class="f">${esc(x.l)}${x.x?' <small>(هيتعملك تنبيه قبلها بشهر)</small>':''}${x.s?' <small>(هيتعملك تنبيه قبلها بيوم)</small>':''}<input data-k="${esc(x.k)}" ${x.t==='date'?'type="date"':x.t==='num'?'inputmode="numeric" dir="ltr" style="text-align:end"':''} value="${esc(v)}">${x.k==='nid'?'<small class="nidi"></small>':''}${chips?`<span style="display:block;margin-top:4px">اقتراحات من القراءة: ${chips}</span>`:''}</label>`}).join('')}
-async function editFile(f){
-  const isNew=!f;f=migrate(f||{id:uid(),title:'',type:TYPES[0],notes:'',created:Date.now(),data:{}});
+async function editFile(f,ty){
+  const isNew=!f;f=migrate(f||{id:uid(),title:'',type:ty||TYPES[0],notes:'',created:Date.now(),data:{}});
   const ps=isNew?[]:await pagesOf(f.id);const sm=summaryOf(ps);const sugg=[...sm.fields,...sm.dates];
   sheet(`<h3>${isNew?'ملف جديد':'تعديل البيانات'}</h3>
-  <label class="f">اسم الملف<input id="ft" value="${esc(f.title)}" placeholder="مثلاً: بطاقة أحمد، البطاقة الضريبية للشركة" maxlength="120"></label>
-  <label class="f">النوع<select id="fy">${TYPES.map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label class="f">اسم الملف<input id="ft" value="${esc(f.title)}" placeholder="مثلاً: بطاقة أحمد (لو سبته فاضي هيتسمى بنوع الورقة)" maxlength="120"></label>
+  <div class="f">نوع الورقة</div><div class="tgrid" id="tg">${(TYPES.includes(f.type)?TYPES:[f.type,...TYPES]).map(t=>`<button type="button" data-ty="${esc(t)}" style="--c:${tcol(t)}" class="${t===f.type?'on':''}">${tico(t)}<span>${esc(t)}</span></button>`).join('')}</div>
+  <select id="fy" class="sr" aria-label="النوع">${(TYPES.includes(f.type)?TYPES:[f.type,...TYPES]).map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select>
   <div id="ff"></div>
   <label class="f">ملاحظات<textarea id="fo" placeholder="أي تفاصيل تساعدك في البحث بعدين">${esc(f.notes)}</textarea></label>
   <p class="note">${isNew?'مش لازم تملا كل الخانات دلوقتي، بعد ما تصوّر الورقة التطبيق هيحاول يملاها لوحده.':''}</p>
@@ -695,13 +886,15 @@ async function editFile(f){
     const collect=()=>{const d={...f.data};ff.querySelectorAll('[data-k]').forEach(i=>{d[i.dataset.k]=i.value.trim()});return d};
     const nidCheck=()=>{const i=ff.querySelector('[data-k="nid"]'),o=ff.querySelector('.nidi');if(!i||!o)return;const r=nidInfo(i.value);o.textContent=r?r.msg:'';o.style.color=r&&!r.ok?'var(--red)':'var(--pri)'};
     const draw=()=>{ff.innerHTML=fieldInputs(fy.value,f.data,sugg);nidCheck()};
-    fy.onchange=()=>{f.data=collect();draw()};
+    const tg=s.querySelector('#tg');const mark=()=>tg.querySelectorAll('[data-ty]').forEach(b=>b.classList.toggle('on',b.dataset.ty===fy.value));
+    fy.onchange=()=>{f.data=collect();draw();mark()};
+    tg.onclick=e=>{const b=e.target.closest('[data-ty]');if(!b)return;fy.value=b.dataset.ty;fy.onchange()};
     ff.oninput=e=>{if(e.target.dataset.k==='nid')nidCheck()};
     ff.onclick=e=>{const b=e.target.closest('[data-fill]');if(!b)return;const i=ff.querySelector(`[data-k="${b.dataset.fill}"]`);i.value=b.dataset.v;b.parentElement.remove();nidCheck()};
     draw();
     s.querySelector('[data-no]').onclick=close;
     let busyS=false;
-    s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const title=ft.value.trim();if(!title){ft.focus();toast('اكتب اسم الملف');return}busyS=true;
+    s.querySelector('[data-ok]').onclick=safe(async()=>{if(busyS)return;const d0=collect();const title=ft.value.trim()||[fy.value,d0.name||d0.company||d0.owner||d0.plate||d0.caseNo||''].filter(Boolean).join(' – ');busyS=true;
       try{const prev={...f.data};f.data=collect();const keep=new Set(fieldsOf(fy.value).map(x=>x.k));for(const k in f.data)if(!keep.has(k))delete f.data[k];const auto=f.auto||{};for(const k in auto)if(f.data[k]!==auto[k])delete auto[k];f.auto=auto;
       Object.assign(f,{title,type:fy.value,notes:s.querySelector('#fo').value.trim(),updated:Date.now()});
       await syncFile(f,prev);await put('files',f);close();
@@ -893,13 +1086,15 @@ window.addEventListener('unhandledrejection',e=>console.error(e.reason));
 (async()=>{
   try{await openDB()}catch(e){app.innerHTML=`<header class="top"><h1>ذكّرني</h1></header><main><div class="alert">المتصفح ده مش سامح بحفظ البيانات (ممكن يكون وضع التصفح الخفي). افتح التطبيق في كروم أو سفاري عادي.</div></main>`;return}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  try{await splitLicences()}catch(e){console.warn('split',e)}
   await render();
   if('serviceWorker'in navigator&&/^https:|^http:\/\/(localhost|127\.)/.test(location.href)){try{swReg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});try{swReg.update()}catch(e){}try{if(swReg.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted')await swReg.periodicSync.register('check-reminders',{minInterval:6*36e5})}catch(e){}}catch(e){console.warn('sw',e)}}
   checkDue();setInterval(checkDue,60000);setTimeout(runOcrQueue,1500);
   try{if(backupDue()&&(await all('files')).length&&localStorage.getItem('bkNotified')!==todayStr()){await notify('ذكّرني','النسخة الاحتياطية جاهزة، افتح التطبيق وابعتها على واتساب','backup');localStorage.setItem('bkNotified',todayStr())}}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDue();if(!location.hash.startsWith('#f-')&&location.hash!=='#search')render()}});
 })();
-window.__z={makePdf,filterCanvas,advance,norm};
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.dv[role=button]')){e.preventDefault();e.target.click()}});
+window.__z={cardPage,dataText,filterCanvas,advance,norm};
 }
 </script>
 </body>
